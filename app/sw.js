@@ -1,4 +1,4 @@
-const CACHE_NAME = 'raksha-v2';
+const CACHE_NAME = 'medilink-v2';
 const SHELL_FILES = [
   './index.html',
   './manifest.json',

@@ -1,4 +1,4 @@
-name = "raksha-api"
+name = "medilink-api"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 
@@ -9,7 +9,7 @@ APP_BASE_URL = "https://rakshaapp.netlify.app"
 
 # Optional KV namespace for single-use OTP replay protection:
 # [[kv_namespaces]]
-# binding = "RAKSHA_KV"
+# binding = "MediLink_KV"
 # id = "YOUR_KV_NAMESPACE_ID"
 
 # Secrets to set via `wrangler secret put <NAME>`:

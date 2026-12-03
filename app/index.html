@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>RAKSHA — Smart Emergency Routing &amp; Tele-Consultation</title>
+<title>MediLink — Smart Emergency Routing &amp; Tele-Consultation</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0e1114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RAKSHA">
+<meta name="apple-mobile-web-app-title" content="MediLink">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,7 +189,7 @@ p.subtitle{color:var(--muted); font-size:14px; margin-bottom:24px; line-height:1
 /* ============================================================
    CONFIGURATION & SECURITY HELPERS
    ============================================================ */
-const API_BASE = window.RAKSHA_API_BASE || 'https://raksha-api.lanternmech.workers.dev';
+const API_BASE = window.MediLink_API_BASE || 'https://medilink-api.lanternmech.workers.dev';
 const SUPPORT_EMAIL = 'dahoredaksh@gmail.com';
 const SELF_LATLNG = [19.0760, 72.8777];
 
@@ -253,7 +253,7 @@ let state = {
   userName: '',
   authTargetRole: 'Citizen',
   authError: '',
-  sessionToken: localStorage.getItem('raksha_token') || '',
+  sessionToken: localStorage.getItem('medilink_token') || '',
   otpChallengeToken: '',
   otpResentMsg: '',
   condition: 'general',
@@ -262,10 +262,10 @@ let state = {
   fallbackChain: [],
   rerouteAlert: null,
   lastNotifiedRerouteKey: '',
-  driverId: localStorage.getItem('raksha_driver_id') || null,
-  policeId: localStorage.getItem('raksha_police_id') || null,
-  hospitalId: localStorage.getItem('raksha_hospital_id') || null,
-  hospName: localStorage.getItem('raksha_hospital_name') || '',
+  driverId: localStorage.getItem('medilink_driver_id') || null,
+  policeId: localStorage.getItem('medilink_police_id') || null,
+  hospitalId: localStorage.getItem('medilink_hospital_id') || null,
+  hospName: localStorage.getItem('medilink_hospital_name') || '',
   drvName: '',
   polName: '',
   lockedHospital: null,
@@ -424,7 +424,7 @@ function checkLiveReroute() {
     };
     if (state.lastNotifiedRerouteKey !== key) {
       state.lastNotifiedRerouteKey = key;
-      notifyLoud('RAKSHA Re-Route Alert', alt ? `${locked.name} full. Switch to ${alt.name}.` : `${locked.name} lost capacity. No nearby backup found.`);
+      notifyLoud('MediLink Re-Route Alert', alt ? `${locked.name} full. Switch to ${alt.name}.` : `${locked.name} lost capacity. No nearby backup found.`);
     }
   } else {
     state.rerouteAlert = null;
@@ -560,7 +560,7 @@ function finalizeCallEnd(msg) {
     recorder.onstop = () => {
       const blob = new Blob(recordedChunks, { type: 'audio/webm' });
       state.lastRecordingUrl = URL.createObjectURL(blob);
-      state.lastRecordingName = 'raksha-call-' + Date.now() + '.webm';
+      state.lastRecordingName = 'medilink-call-' + Date.now() + '.webm';
       state.lastCallMessage = msg || '';
       recorder = null; recordedChunks = []; recordingEnabled = false;
       endCallCleanup();
@@ -818,7 +818,7 @@ function rerouteBannerHtml() {
 
 function topbar(title, backView) {
   return `<div class="topbar">
-    ${backView ? `<button class="back-btn" data-go="${escapeHtml(backView)}">← ${escapeHtml(title)}</button>` : `<div class="brand"><span class="dot"></span>RAKSHA</div>`}
+    ${backView ? `<button class="back-btn" data-go="${escapeHtml(backView)}">← ${escapeHtml(title)}</button>` : `<div class="brand"><span class="dot"></span>MediLink</div>`}
     <div style="display:flex; align-items:center; gap:8px;">
       ${state.role ? `<span class="role-tag">${escapeHtml(state.role)}</span>` : ''}
       ${state.role ? `<button class="back-btn" data-action="logout" style="border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:12px;">⏻ Logout</button>` : ''}
@@ -836,7 +836,7 @@ function footerLegalHtml() {
 views.landing = () => `
   <div class="hero">
     <div class="dot-lg">✦</div>
-    <h1>RAKSHA</h1>
+    <h1>MediLink</h1>
     <p>Smart Emergency Routing &amp; Tele-Consultation Network. Connecting citizens, ambulances, hospitals, and police in real time.</p>
   </div>
   ${state.authError ? `<div class="pad" style="padding-top:0;padding-bottom:8px;"><div class="status-msg err">${escapeHtml(state.authError)}</div></div>` : ''}
@@ -883,7 +883,7 @@ views.patientHome = () => {
   <div class="pad">
     <h1 class="page-title">Citizen Dashboard</h1>
     <p class="subtitle">${escapeHtml(state.email)} · Verified</p>
-    <div class="status-msg pending">In any life-threatening emergency, call <b>108</b> or <b>112</b> first. RAKSHA helps identify hospitals with live ICU/Ventilator capacity.</div>
+    <div class="status-msg pending">In any life-threatening emergency, call <b>108</b> or <b>112</b> first. MediLink helps identify hospitals with live ICU/Ventilator capacity.</div>
     <div class="field"><label>Patient Condition / Triage Need</label>
       <select id="citizenCondition" data-action-change="setCondition">
         ${Object.entries(CONDITION_RULES).map(([k, r]) => `<option value="${k}" ${state.condition === k ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
@@ -1273,9 +1273,9 @@ views.medicalDisclaimer = () => `
     <h1 class="page-title">Medical &amp; 108 Disclaimer</h1>
     <p class="subtitle">Important Safety Notice · © 2026 Daksh Dahore</p>
     <h3>1. Call 108 / 112 / 100 First</h3>
-    <p>In any life-threatening emergency in India, always call <b>108</b> (ambulance), <b>112</b> (unified emergency), or <b>100</b> (police) first. RAKSHA is a coordination and routing layer, not a certified medical device (CDSCO/SaMD).</p>
+    <p>In any life-threatening emergency in India, always call <b>108</b> (ambulance), <b>112</b> (unified emergency), or <b>100</b> (police) first. MediLink is a coordination and routing layer, not a certified medical device (CDSCO/SaMD).</p>
     <h3>2. Pre-Hospital Guidance Only</h3>
-    <p>Tele-consultation via RAKSHA provides pre-hospital stabilization guidance only and does not replace in-person clinical diagnosis or final treatment decisions by the receiving physician.</p>
+    <p>Tele-consultation via MediLink provides pre-hospital stabilization guidance only and does not replace in-person clinical diagnosis or final treatment decisions by the receiving physician.</p>
     <h3>3. Ecosystem Alignment</h3>
     <p>Proposed alignment with national digital-health standards (such as ABDM) is a future roadmap goal and not a claim of current government integration.</p>
   </div>
@@ -1287,17 +1287,17 @@ views.medicalDisclaimer = () => `
 function renderCookieBanner() {
   const root = document.getElementById('cookieRoot');
   if (!root) return;
-  if (localStorage.getItem('raksha_cookie_consent')) { root.innerHTML = ''; return; }
+  if (localStorage.getItem('medilink_cookie_consent')) { root.innerHTML = ''; return; }
   root.innerHTML = `
     <div class="cookie-bar">
-      <p>RAKSHA uses essential cookies and local storage strictly for secure authentication, role state, and offline PWA caching. <a href="privacy.html" style="color:var(--teal);text-decoration:underline;">Privacy Policy</a></p>
+      <p>MediLink uses essential cookies and local storage strictly for secure authentication, role state, and offline PWA caching. <a href="privacy.html" style="color:var(--teal);text-decoration:underline;">Privacy Policy</a></p>
       <div class="cbtns">
         <button class="btn btn-outline" id="cookieEssentialBtn">Essential Only</button>
         <button class="btn btn-teal" id="cookieAcceptBtn">Accept All</button>
       </div>
     </div>`;
-  document.getElementById('cookieEssentialBtn').onclick = () => { localStorage.setItem('raksha_cookie_consent', 'essential'); renderCookieBanner(); };
-  document.getElementById('cookieAcceptBtn').onclick = () => { localStorage.setItem('raksha_cookie_consent', 'all'); renderCookieBanner(); };
+  document.getElementById('cookieEssentialBtn').onclick = () => { localStorage.setItem('medilink_cookie_consent', 'essential'); renderCookieBanner(); };
+  document.getElementById('cookieAcceptBtn').onclick = () => { localStorage.setItem('medilink_cookie_consent', 'all'); renderCookieBanner(); };
 }
 
 /* ============================================================
@@ -1332,7 +1332,7 @@ function bindEvents() {
 }
 
 const actions = {
-  resetCookies() { localStorage.removeItem('raksha_cookie_consent'); renderCookieBanner(); },
+  resetCookies() { localStorage.removeItem('medilink_cookie_consent'); renderCookieBanner(); },
   startRoleAuth(el) {
     state.authError = '';
     state.authTargetRole = el.getAttribute('data-target') || 'Citizen';
@@ -1401,9 +1401,9 @@ const actions = {
       fbdb.ref('driverLocations').orderByChild('hospitalId').equalTo(state.hospitalId).off();
     }
     stopSharingLocation();
-    localStorage.removeItem('raksha_token');
-    localStorage.removeItem('raksha_hospital_id');
-    localStorage.removeItem('raksha_hospital_name');
+    localStorage.removeItem('medilink_token');
+    localStorage.removeItem('medilink_hospital_id');
+    localStorage.removeItem('medilink_hospital_name');
     state.sessionToken = ''; state.role = null; state.email = ''; state.lockedHospital = null; state.hospitalId = null;
     state._callListenerAttached = false; state._presenceSet = false; state._locListenerAttached = false;
     apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -1501,7 +1501,7 @@ const actions = {
       const rcPhoto = await fileToCompressedBase64(rc);
       const key = fbdb.ref('driverRequests').push().key;
       await fbdb.ref('driverRequests/' + key).set({ name, email: state.email, status: 'pending', dlPhoto, rcPhoto, createdAt: Date.now() });
-      localStorage.setItem('raksha_driver_id', key);
+      localStorage.setItem('medilink_driver_id', key);
       state.driverId = key; state.drvName = name; state.role = 'Driver';
       go('driverPending');
     } catch {
@@ -1525,7 +1525,7 @@ const actions = {
       const idPhoto = await fileToCompressedBase64(f);
       const key = fbdb.ref('policeRequests').push().key;
       await fbdb.ref('policeRequests/' + key).set({ name, badge, email: state.email, status: 'pending', idPhoto, createdAt: Date.now() });
-      localStorage.setItem('raksha_police_id', key);
+      localStorage.setItem('medilink_police_id', key);
       state.policeId = key; state.polName = name; state.role = 'Police';
       go('policePending');
     } catch {
@@ -1547,8 +1547,8 @@ const actions = {
     if (h.password !== await sha256(pass)) { document.getElementById('hospLoginMsg').innerHTML = `<div class="status-msg err">Incorrect password.</div>`; return; }
     if (h.status !== 'approved') { document.getElementById('hospLoginMsg').innerHTML = `<div class="status-msg pending">Pending admin approval.</div>`; return; }
     state.role = 'Hospital'; state.hospitalId = id; state.hospName = h.name;
-    localStorage.setItem('raksha_hospital_id', id);
-    localStorage.setItem('raksha_hospital_name', h.name);
+    localStorage.setItem('medilink_hospital_id', id);
+    localStorage.setItem('medilink_hospital_name', h.name);
     state._callListenerAttached = false; state._presenceSet = false; state._locListenerAttached = false;
     go('hospitalDashboard');
   },
@@ -1584,8 +1584,8 @@ const actions = {
     const h = hospitalsCache[state.hospitalId];
     if (h && h.status === 'approved') {
       state.role = 'Hospital';
-      localStorage.setItem('raksha_hospital_id', state.hospitalId);
-      localStorage.setItem('raksha_hospital_name', h.name);
+      localStorage.setItem('medilink_hospital_id', state.hospitalId);
+      localStorage.setItem('medilink_hospital_name', h.name);
       go('hospitalDashboard');
     } else alert('Still pending admin approval.');
   },
@@ -1617,7 +1617,7 @@ const actions = {
     try {
       const res = await apiFetch('/api/auth/admin/login', { method: 'POST', body: JSON.stringify({ email, password }) });
       state.sessionToken = res.token;
-      localStorage.setItem('raksha_token', res.token);
+      localStorage.setItem('medilink_token', res.token);
       state.role = 'Admin'; state.email = email;
       go('admin');
     } catch (e) {
@@ -1641,7 +1641,7 @@ const actions = {
 function completeAuthenticatedLogin(token, user) {
   if (token) {
     state.sessionToken = token;
-    localStorage.setItem('raksha_token', token);
+    localStorage.setItem('medilink_token', token);
   }
   state.email = user.email;
   state.userName = user.name || '';
@@ -1656,7 +1656,7 @@ function completeAuthenticatedLogin(token, user) {
     }
     const existing = Object.entries(driversCache).find(([_, d]) => (d.email || '').toLowerCase() === state.email.toLowerCase());
     if (existing) {
-      state.driverId = existing[0]; localStorage.setItem('raksha_driver_id', existing[0]);
+      state.driverId = existing[0]; localStorage.setItem('medilink_driver_id', existing[0]);
       state.drvName = existing[1].name;
       if (existing[1].status === 'banned') {
         state.authError = 'This driver account has been suspended by an administrator.';
@@ -1675,7 +1675,7 @@ function completeAuthenticatedLogin(token, user) {
     }
     const existing = Object.entries(policeCache).find(([_, p]) => (p.email || '').toLowerCase() === state.email.toLowerCase());
     if (existing) {
-      state.policeId = existing[0]; localStorage.setItem('raksha_police_id', existing[0]);
+      state.policeId = existing[0]; localStorage.setItem('medilink_police_id', existing[0]);
       state.polName = existing[1].name;
       if (existing[1].status === 'approved') { state.role = 'Police'; go('policeHome'); return; }
       if (existing[1].status === 'pending') { state.role = 'Police'; go('policePending'); return; }
@@ -1700,9 +1700,9 @@ function completeAuthenticatedLogin(token, user) {
   if (oauthToken) {
     history.replaceState(null, '', window.location.pathname);
     state.sessionToken = oauthToken;
-    localStorage.setItem('raksha_token', oauthToken);
-    localStorage.removeItem('raksha_hospital_id');
-    localStorage.removeItem('raksha_hospital_name');
+    localStorage.setItem('medilink_token', oauthToken);
+    localStorage.removeItem('medilink_hospital_id');
+    localStorage.removeItem('medilink_hospital_name');
     state.hospitalId = null;
     state.hospName = '';
   }

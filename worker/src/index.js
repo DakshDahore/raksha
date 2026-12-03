@@ -1,5 +1,5 @@
 /**
- * RAKSHA — Emergency Response Network API (Cloudflare Worker)
+ * MediLink — Emergency Response Network API (Cloudflare Worker)
  * Zero secrets in client code. Handles Email OTP, Google OAuth, Admin Auth,
  * TomTom Traffic Proxy, Smart Condition-Based Triage, and Notifications.
  */
@@ -163,14 +163,14 @@ function parseCookies(cookieHeader) {
 }
 
 function buildSessionCookie(token, maxAgeSec = SESSION_TTL_SEC) {
-  return `raksha_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
+  return `medilink_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
 
 /* ---------------- EMAIL DELIVERY (Resend -> EmailJS fallback) ---------------- */
 async function sendEmail(env, { to, subject, html, text, templateParams = {} }) {
   if (env.RESEND_API_KEY) {
     try {
-      const from = env.RESEND_FROM || 'RAKSHA Emergency <onboarding@resend.dev>';
+      const from = env.RESEND_FROM || 'MediLink Emergency <onboarding@resend.dev>';
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -328,10 +328,10 @@ async function handleOtpSend(request, env) {
   const safeRole = escapeHtml(role);
   const delivery = await sendEmail(env, {
     to: email,
-    subject: `RAKSHA Verification Code: ${otp}`,
-    text: `Your RAKSHA verification code is ${otp}. It expires in 10 minutes. Role: ${role}.`,
+    subject: `MediLink Verification Code: ${otp}`,
+    text: `Your MediLink verification code is ${otp}. It expires in 10 minutes. Role: ${role}.`,
     html: `<div style="font-family:sans-serif;padding:20px;background:#0e1114;color:#eef0f2;border-radius:12px;">
-      <h2 style="color:#2bb67f;margin:0 0 10px;">RAKSHA — Emergency Response Network</h2>
+      <h2 style="color:#2bb67f;margin:0 0 10px;">MediLink — Emergency Response Network</h2>
       <p>Your one-time verification code for <b>${safeRole}</b> access is:</p>
       <div style="font-size:32px;font-weight:700;letter-spacing:6px;margin:16px 0;color:#ffffff;">${otp}</div>
       <p style="color:#8b929c;font-size:12px;">Valid for 10 minutes. If you did not request this, ignore this email.</p>
@@ -365,10 +365,10 @@ async function handleOtpVerify(request, env) {
     return jsonResponse({ error: 'Unauthorized role.' }, 403, request, env);
   }
 
-  if (env.RAKSHA_KV && data.nonce) {
-    const used = await env.RAKSHA_KV.get(`otp_used:${data.nonce}`);
+  if (env.MediLink_KV && data.nonce) {
+    const used = await env.MediLink_KV.get(`otp_used:${data.nonce}`);
     if (used) return jsonResponse({ error: 'This code was already used.' }, 401, request, env);
-    await env.RAKSHA_KV.put(`otp_used:${data.nonce}`, '1', { expirationTtl: 600 });
+    await env.MediLink_KV.put(`otp_used:${data.nonce}`, '1', { expirationTtl: 600 });
   }
 
   const sessionSecret = env.SESSION_SECRET || secret;
@@ -490,7 +490,7 @@ async function handleSession(request, env) {
   const authHeader = request.headers.get('Authorization') || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const cookies = parseCookies(request.headers.get('Cookie'));
-  const token = bearer || cookies.raksha_session;
+  const token = bearer || cookies.medilink_session;
   const secret = env.SESSION_SECRET || env.OTP_SECRET;
   if (!token || !secret) return jsonResponse({ authenticated: false }, 200, request, env);
   const user = await verifySignedToken(token, secret);
@@ -585,9 +585,9 @@ async function handleNotifyHospitalReg(request, env) {
   const adminEmail = env.ADMIN_EMAIL || 'dahoredaksh@gmail.com';
   const delivery = await sendEmail(env, {
     to: adminEmail,
-    subject: `RAKSHA: New Hospital Registration — ${hospName}`,
-    text: `${hospName} (${hospEmail}) registered on RAKSHA and is awaiting admin approval.`,
-    html: `<p><b>${escapeHtml(hospName)}</b> (${escapeHtml(hospEmail)}) registered on RAKSHA and is awaiting admin approval.</p>`,
+    subject: `MediLink: New Hospital Registration — ${hospName}`,
+    text: `${hospName} (${hospEmail}) registered on MediLink and is awaiting admin approval.`,
+    html: `<p><b>${escapeHtml(hospName)}</b> (${escapeHtml(hospEmail)}) registered on MediLink and is awaiting admin approval.</p>`,
     templateParams: { name: hospName, email: hospEmail },
   });
   return jsonResponse({ ok: delivery.ok }, delivery.ok ? 200 : 202, request, env);
@@ -603,7 +603,7 @@ export default {
       const path = url.pathname;
 
       if (path === '/api/health' && request.method === 'GET') {
-        return jsonResponse({ ok: true, service: 'raksha-api', version: '2.0.0' }, 200, request, env);
+        return jsonResponse({ ok: true, service: 'medilink-api', version: '2.0.0' }, 200, request, env);
       }
       if (path === '/api/auth/otp/send' && request.method === 'POST') return await handleOtpSend(request, env);
       if (path === '/api/auth/otp/verify' && request.method === 'POST') return await handleOtpVerify(request, env);

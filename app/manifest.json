@@ -1,6 +1,6 @@
 {
-  "name": "RAKSHA — Emergency Response Network",
-  "short_name": "RAKSHA",
+  "name": "MediLink — Emergency Response Network",
+  "short_name": "MediLink",
   "description": "Smart emergency ambulance routing, live bed availability, and pre-hospital tele-consultation.",
   "start_url": "./index.html",
   "scope": "./",

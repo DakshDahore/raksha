@@ -15,7 +15,7 @@ const TEST_ENV = {
 function makeReq(path, method = 'GET', body = null, headers = {}) {
   const init = { method, headers: { 'Content-Type': 'application/json', ...headers } };
   if (body) init.body = JSON.stringify(body);
-  return new Request(`https://raksha-api.workers.dev${path}`, init);
+  return new Request(`https://medilink-api.workers.dev${path}`, init);
 }
 
 test('GET /api/health returns ok', async () => {
@@ -23,7 +23,7 @@ test('GET /api/health returns ok', async () => {
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.ok, true);
-  assert.equal(data.service, 'raksha-api');
+  assert.equal(data.service, 'medilink-api');
 });
 
 test('Email OTP send + verify flow issues session token and rejects wrong OTP', async () => {
