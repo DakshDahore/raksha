@@ -27,6 +27,14 @@
   --blue:#4a90d9; --blue-dim:#141f2b;
   --disp:'Space Grotesk',sans-serif; --body:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
 }
+[data-theme="light"]{
+  --bg:#f5f7fa; --surface:#ffffff; --surface2:#eef1f6; --border:#d5dbe3;
+  --text:#11161d; --muted:#525d6b; --muted2:#7b8694;
+  --red:#d9382e; --red-dim:#fdecea; --red-line:#f5c2bd;
+  --teal:#148f5c; --teal-dim:#e6f6ef;
+  --amber:#b87d14; --amber-dim:#fdf4e3;
+  --blue:#2b6cb0; --blue-dim:#ebf4ff;
+}
 *{box-sizing:border-box; margin:0; padding:0;}
 body{background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh;}
 .app{max-width:520px; margin:0 auto; min-height:100vh; background:var(--bg); border-left:1px solid var(--border); border-right:1px solid var(--border); position:relative; padding-bottom:64px;}
@@ -817,9 +825,11 @@ function rerouteBannerHtml() {
 }
 
 function topbar(title, backView) {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   return `<div class="topbar">
     ${backView ? `<button class="back-btn" data-go="${escapeHtml(backView)}">← ${escapeHtml(title)}</button>` : `<div class="brand"><span class="dot"></span>MediLink</div>`}
     <div style="display:flex; align-items:center; gap:8px;">
+      <button class="back-btn" data-action="toggleTheme" title="Switch Dark / Light Mode" style="border:1px solid var(--border); border-radius:6px; padding:5px 8px; font-size:13px;">${isLight ? '🌙' : '☀'}</button>
       ${state.role ? `<span class="role-tag">${escapeHtml(state.role)}</span>` : ''}
       ${state.role ? `<button class="back-btn" data-action="logout" style="border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:12px;">⏻ Logout</button>` : ''}
     </div>
@@ -834,17 +844,18 @@ function footerLegalHtml() {
 }
 
 views.landing = () => `
-  <div class="hero">
+  ${topbar('', null)}
+  <div class="hero" style="padding-top:28px;">
     <div class="dot-lg">✦</div>
     <h1>MediLink</h1>
-    <p>Smart Emergency Routing &amp; Tele-Consultation Network. Connecting citizens, ambulances, hospitals, and police in real time.</p>
+    <p>Find the right hospital fast, share live bed availability, and connect ambulances to doctors in real time.</p>
   </div>
   ${state.authError ? `<div class="pad" style="padding-top:0;padding-bottom:8px;"><div class="status-msg err">${escapeHtml(state.authError)}</div></div>` : ''}
   <div class="role-grid">
-    <div class="role-card patient" data-action="startRoleAuth" data-target="Citizen"><span class="icon">◈</span><div class="name">Citizen / Attendant</div><div class="desc">Email or Google sign-in · live beds &amp; triage</div></div>
-    <div class="role-card hospital" data-go="hospitalLogin"><span class="icon">◇</span><div class="name">Hospital</div><div class="desc">Manage ICU/Ventilator beds &amp; tele-calls</div></div>
-    <div class="role-card driver" data-action="startRoleAuth" data-target="Driver"><span class="icon">▲</span><div class="name">Ambulance Driver</div><div class="desc">Smart routing, live reroute &amp; doctor call</div></div>
-    <div class="role-card police" data-action="startRoleAuth" data-target="Police"><span class="icon">●</span><div class="name">Police</div><div class="desc">Verify &amp; broadcast red alerts</div></div>
+    <div class="role-card patient" data-action="startRoleAuth" data-target="Citizen"><span class="icon">◈</span><div class="name">I Need Help</div><div class="desc">Find open ICU / emergency beds nearby</div></div>
+    <div class="role-card hospital" data-go="hospitalLogin"><span class="icon">◇</span><div class="name">Hospital</div><div class="desc">Update bed counts &amp; answer doctor calls</div></div>
+    <div class="role-card driver" data-action="startRoleAuth" data-target="Driver"><span class="icon">▲</span><div class="name">Ambulance</div><div class="desc">Smart routing, live reroute &amp; doctor call</div></div>
+    <div class="role-card police" data-action="startRoleAuth" data-target="Police"><span class="icon">●</span><div class="name">Police</div><div class="desc">Verify &amp; broadcast emergency alerts</div></div>
   </div>
   <a class="admin-link" data-go="adminLogin">→ admin control panel</a>
 `;
@@ -1332,6 +1343,12 @@ function bindEvents() {
 }
 
 const actions = {
+  toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('medilink_theme', next);
+    render();
+  },
   resetCookies() { localStorage.removeItem('medilink_cookie_consent'); renderCookieBanner(); },
   startRoleAuth(el) {
     state.authError = '';
@@ -1688,6 +1705,8 @@ function completeAuthenticatedLogin(token, user) {
 }
 
 (async function boot() {
+  const savedTheme = localStorage.getItem('medilink_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
   seedHospitalsIfEmpty();
   listenAll();
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
