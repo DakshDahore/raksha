@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.rakshaapp.twa",
+        "sha256_cert_fingerprints": ["5E:27:1C:CB:CF:B7:D7:9E:77:4C:C4:B4:59:6D:25:51:8B:1B:CA:74:FB:89:2E:EB:B3:58:68:3D:15:97:14:4E"]
+      }
+    }]

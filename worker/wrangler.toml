@@ -1,0 +1,27 @@
+name = "raksha-api"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[vars]
+ADMIN_EMAIL = "dahoredaksh@gmail.com"
+ALLOWED_ORIGIN = "*"
+APP_BASE_URL = "https://rakshaapp.netlify.app"
+
+# Optional KV namespace for single-use OTP replay protection:
+# [[kv_namespaces]]
+# binding = "RAKSHA_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# Secrets to set via `wrangler secret put <NAME>`:
+# - OTP_SECRET
+# - SESSION_SECRET
+# - ADMIN_PASSWORD
+# - TOMTOM_API_KEY
+# - RESEND_API_KEY
+# - EMAILJS_SERVICE_ID
+# - EMAILJS_TEMPLATE_ID
+# - EMAILJS_PUBLIC_KEY
+# - EMAILJS_PRIVATE_KEY
+# - GOOGLE_CLIENT_ID
+# - GOOGLE_CLIENT_SECRET
+

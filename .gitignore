@@ -1,0 +1,22 @@
+# Secrets & Environment
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.keystore
+*signing-key-info*
+*credentials*
+*.jks
+*.p12
+*.pem
+*.key
+*.pfx
+
+# Dependencies & Build
+node_modules/
+.wrangler/
+dist/
+
+# OS & Logs
+.DS_Store
+*.log

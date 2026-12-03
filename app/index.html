@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RAKSHA — Smart Emergency Routing &amp; Tele-Consultation</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e1114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RAKSHA">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#0e1114; --surface:#171b21; --surface2:#1f252d; --border:#2a3138;
+  --text:#eef0f2; --muted:#8b929c; --muted2:#565d66;
+  --red:#e0483e; --red-dim:#2c1917; --red-line:#4a2622;
+  --teal:#2bb67f; --teal-dim:#12251d;
+  --amber:#e0a83e; --amber-dim:#2b230f;
+  --blue:#4a90d9; --blue-dim:#141f2b;
+  --disp:'Space Grotesk',sans-serif; --body:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh;}
+.app{max-width:520px; margin:0 auto; min-height:100vh; background:var(--bg); border-left:1px solid var(--border); border-right:1px solid var(--border); position:relative; padding-bottom:64px;}
+
+.topbar{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg); z-index:20;}
+.brand{font-family:var(--disp); font-weight:700; font-size:19px; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;}
+.brand .dot{width:8px; height:8px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 3px var(--teal-dim);}
+.role-tag{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); border:1px solid var(--border); padding:4px 8px; border-radius:4px;}
+.back-btn{background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer; padding:6px 0; display:flex; align-items:center; gap:6px; font-family:var(--body);}
+.back-btn:hover{color:var(--text);}
+
+.alert-banner{background:var(--red-dim); border-bottom:1px solid var(--red-line); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:10px; animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{background:var(--red-dim);} 50%{background:#3a201d;}}
+.alert-banner .icon{color:var(--red); font-size:16px;}
+.alert-banner .txt{font-size:12px; color:#f0b3ae; font-family:var(--mono); flex:1;}
+
+.gps-warn-banner{background:var(--amber-dim); border-bottom:1px solid #5c4416; padding:10px 20px; font-size:12px; color:var(--amber); font-family:var(--mono);}
+.reroute-banner{background:var(--amber-dim); border:1px solid #5c4416; border-radius:12px; padding:14px; margin:14px 20px 0;}
+.reroute-banner .rhead{font-family:var(--disp); font-weight:600; font-size:14px; color:var(--amber); margin-bottom:4px;}
+.reroute-banner .rbody{font-size:12px; color:var(--text); line-height:1.45; margin-bottom:10px;}
+
+.pad{padding:24px 20px;}
+.center-pad{padding:60px 24px; text-align:center;}
+h1.page-title{font-family:var(--disp); font-size:24px; font-weight:600; margin-bottom:6px;}
+p.subtitle{color:var(--muted); font-size:14px; margin-bottom:24px; line-height:1.5;}
+
+.hero{padding:44px 24px 26px; text-align:center;}
+.hero .dot-lg{width:52px; height:52px; border-radius:50%; background:var(--teal-dim); border:1px solid var(--teal); display:flex; align-items:center; justify-content:center; margin:0 auto 18px; font-size:22px; color:var(--teal);}
+.hero h1{font-family:var(--disp); font-size:30px; font-weight:700; letter-spacing:-0.5px;}
+.hero p{color:var(--muted); font-size:14px; margin-top:10px; max-width:360px; margin-left:auto; margin-right:auto; line-height:1.6;}
+
+.role-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 20px 16px;}
+.role-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 14px; cursor:pointer; transition:border-color .15s, transform .15s;}
+.role-card:hover{border-color:var(--muted2); transform:translateY(-2px);}
+.role-card .icon{font-size:22px; margin-bottom:10px; display:block;}
+.role-card .name{font-family:var(--disp); font-weight:600; font-size:15px;}
+.role-card .desc{color:var(--muted); font-size:12px; margin-top:4px; line-height:1.4;}
+.role-card.patient .icon{color:var(--blue);}
+.role-card.hospital .icon{color:var(--teal);}
+.role-card.driver .icon{color:var(--amber);}
+.role-card.police .icon{color:var(--red);}
+.admin-link{display:block; text-align:center; color:var(--muted2); font-size:12px; font-family:var(--mono); padding:14px; cursor:pointer; text-decoration:none;}
+.admin-link:hover{color:var(--muted);}
+
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12px; color:var(--muted); margin-bottom:7px; font-family:var(--mono); text-transform:uppercase; letter-spacing:0.5px;}
+.field input, .field select, .field textarea{width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); padding:13px 14px; border-radius:10px; font-size:15px; font-family:var(--body);}
+.field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:var(--muted2);}
+.field input::placeholder{color:var(--muted2);}
+.otp-row{display:flex; gap:8px;}
+.otp-row input{text-align:center; font-family:var(--mono); font-size:20px; letter-spacing:4px;}
+.file-field{border:1px dashed var(--border); border-radius:10px; padding:18px; text-align:center; cursor:pointer; position:relative;}
+.file-field input[type=file]{position:absolute; inset:0; opacity:0; cursor:pointer;}
+.file-field .fname{font-size:12px; color:var(--teal); margin-top:6px; font-family:var(--mono);}
+.file-field .ph{color:var(--muted); font-size:13px;}
+
+.btn{width:100%; padding:13px 14px; border-radius:10px; border:none; font-size:14px; font-weight:600; font-family:var(--body); cursor:pointer; transition:opacity .15s; display:inline-flex; align-items:center; justify-content:center; gap:8px;}
+.btn:hover{opacity:0.9;}
+.btn:disabled{opacity:0.45; cursor:not-allowed;}
+.btn-primary{background:var(--text); color:var(--bg);}
+.btn-teal{background:var(--teal); color:#052015;}
+.btn-red{background:var(--red); color:#fff;}
+.btn-amber{background:var(--amber); color:#1f1604;}
+.btn-outline{background:none; border:1px solid var(--border); color:var(--text);}
+.btn-google{background:var(--surface2); border:1px solid var(--border); color:var(--text);}
+.btn-ghost{background:none; border:none; color:var(--muted); font-size:13px; text-decoration:underline; padding:8px; cursor:pointer;}
+.divider{display:flex; align-items:center; gap:10px; margin:16px 0; color:var(--muted2); font-family:var(--mono); font-size:11px;}
+.divider::before, .divider::after{content:''; flex:1; height:1px; background:var(--border);}
+
+.status-msg{font-size:13px; padding:12px 14px; border-radius:10px; margin-bottom:16px; font-family:var(--mono); line-height:1.5;}
+.status-msg.ok{background:var(--teal-dim); color:var(--teal); border:1px solid #1d4433;}
+.status-msg.pending{background:var(--amber-dim); color:var(--amber); border:1px solid #4a3a17;}
+.status-msg.err{background:var(--red-dim); color:#f0b3ae; border:1px solid var(--red-line);}
+
+.hosp-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:12px;}
+.hosp-card.unsuitable{opacity:0.65; border-style:dashed;}
+.hosp-card .hh{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; gap:8px;}
+.hosp-card .hname{font-family:var(--disp); font-weight:600; font-size:16px;}
+.hosp-card .hdist{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:3px;}
+.badge-verified{font-size:10px; color:var(--teal); font-family:var(--mono); border:1px solid #1d4433; background:var(--teal-dim); padding:3px 7px; border-radius:5px; white-space:nowrap;}
+.badge-warn{font-size:10px; color:var(--amber); font-family:var(--mono); border:1px solid #4a3a17; background:var(--amber-dim); padding:3px 7px; border-radius:5px; white-space:nowrap;}
+.badge-err{font-size:10px; color:var(--red); font-family:var(--mono); border:1px solid var(--red-line); background:var(--red-dim); padding:3px 7px; border-radius:5px; white-space:nowrap;}
+.bed-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px;}
+.bed-pill{border-radius:8px; padding:8px 4px; text-align:center; border:1px solid var(--border);}
+.bed-pill .n{font-family:var(--mono); font-weight:600; font-size:16px;}
+.bed-pill .l{font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:0.3px; margin-top:2px;}
+.bed-pill.avail{border-color:#1d4433; background:var(--teal-dim);}
+.bed-pill.avail .n{color:var(--teal);}
+.bed-pill.low{border-color:#4a3a17; background:var(--amber-dim);}
+.bed-pill.low .n{color:var(--amber);}
+.bed-pill.full{border-color:var(--red-line); background:var(--red-dim);}
+.bed-pill.full .n{color:var(--red);}
+.hosp-actions{display:flex; gap:8px;}
+.hosp-actions .btn{padding:10px; font-size:13px;}
+
+.map-box{height:220px; background:var(--surface); border:1px solid var(--border); border-radius:14px; margin:16px 20px; position:relative; overflow:hidden;}
+.map-box .leaflet-container{background:var(--surface); font-family:var(--body);}
+.pin-self{background:var(--blue); width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 5px var(--blue-dim); border:2px solid #0e1114;}
+.pin-hosp{background:var(--teal); width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 5px var(--teal-dim); border:2px solid #0e1114;}
+.pin-police{background:var(--red); width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 5px var(--red-dim); border:2px solid #0e1114;}
+.leaflet-popup-content-wrapper{background:var(--surface2); color:var(--text); border-radius:8px;}
+.leaflet-popup-content{font-family:var(--body); font-size:12px; margin:8px 10px;}
+.leaflet-popup-tip{background:var(--surface2);}
+
+.list-row{display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--border); gap:10px;}
+.list-row:last-child{border-bottom:none;}
+.list-row .lname{font-size:14px; font-weight:500;}
+.list-row .lsub{font-size:12px; color:var(--muted); margin-top:2px; font-family:var(--mono);}
+.section-label{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:22px 0 10px;}
+.number-stepper{display:flex; align-items:center; gap:10px;}
+.number-stepper button{width:30px; height:30px; border-radius:6px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:16px; cursor:pointer;}
+.number-stepper .val{font-family:var(--mono); font-weight:600; width:26px; text-align:center;}
+
+.mini-alert-card{background:var(--red-dim); border:1px solid var(--red-line); border-radius:12px; padding:14px; margin-bottom:10px;}
+.mini-alert-card .rtitle{font-weight:600; font-size:14px; color:#f0b3ae;}
+.mini-alert-card .rsub{font-size:12px; color:var(--muted); margin-top:3px; font-family:var(--mono);}
+.mini-alert-card .rbtns{display:flex; gap:8px; margin-top:10px;}
+.mini-alert-card .rbtns .btn{padding:8px; font-size:12px;}
+
+.trust-badge{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-family:var(--mono); padding:5px 10px; border-radius:6px;}
+.trust-badge.pending{background:var(--amber-dim); color:var(--amber);}
+.trust-badge.verified{background:var(--teal-dim); color:var(--teal);}
+.trust-badge.danger{background:var(--red-dim); color:var(--red);}
+
+.footer-legal{padding:18px 20px; text-align:center; font-size:11px; color:var(--muted2); font-family:var(--mono); border-top:1px solid var(--border); margin-top:24px; line-height:1.8;}
+.footer-legal a{color:var(--muted); text-decoration:underline; cursor:pointer; margin:0 5px;}
+
+.cookie-bar{position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:calc(100% - 24px); max-width:496px; background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:14px 16px; z-index:50; box-shadow:0 12px 32px rgba(0,0,0,0.55);}
+.cookie-bar p{font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:10px;}
+.cookie-bar .cbtns{display:flex; gap:8px;}
+.cookie-bar .cbtns .btn{padding:9px 12px; font-size:12px;}
+
+.call-video-wrap{position:relative; width:100%; border-radius:16px; overflow:hidden; background:#000; aspect-ratio:3/4; margin-bottom:16px;}
+.call-video-wrap video{width:100%; height:100%; object-fit:cover;}
+.call-video-wrap .local-video{position:absolute; bottom:12px; right:12px; width:90px; height:120px; border-radius:10px; border:2px solid var(--bg); object-fit:cover; z-index:2; background:#111;}
+.call-status{color:var(--muted); font-family:var(--mono); font-size:13px; text-align:center; margin-bottom:8px;}
+.call-controls{display:flex; gap:16px; justify-content:center; margin-top:16px;}
+.call-btn{width:56px; height:56px; border-radius:50%; border:none; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+.call-btn.end{background:var(--red); color:#fff;}
+.call-btn.mute{background:var(--surface2); color:var(--text); border:1px solid var(--border);}
+.call-btn.mute.active{background:var(--amber-dim); color:var(--amber); border-color:#4a3a17;}
+.incoming-call-banner{background:var(--teal-dim); border:1px solid #1d4433; border-radius:14px; padding:16px; margin:16px 20px 0;}
+.incoming-call-banner .who{font-family:var(--disp); font-weight:600; font-size:14px;}
+.incoming-call-banner .sub{font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:2px;}
+.incoming-call-banner .btns{display:flex; gap:8px;}
+.incoming-call-banner button{padding:8px 14px; border-radius:8px; border:none; font-size:12px; font-weight:600; cursor:pointer;}
+.checkbox-row{display:flex; align-items:center; gap:10px; margin-top:14px;}
+.checkbox-row input{width:auto;}
+.checkbox-row label{margin:0; font-size:13px; color:var(--text);}
+.legal-text{font-size:13px; color:var(--muted); line-height:1.7;}
+.legal-text h3{font-family:var(--disp); color:var(--text); font-size:15px; margin:16px 0 6px;}
+.thumb-doc{width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid var(--border); cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="cookieRoot"></div>
+
+<script>
+/* ============================================================
+   CONFIGURATION & SECURITY HELPERS
+   ============================================================ */
+const API_BASE = window.RAKSHA_API_BASE || 'https://raksha-api.lanternmech.workers.dev';
+const SUPPORT_EMAIL = 'dahoredaksh@gmail.com';
+const SELF_LATLNG = [19.0760, 72.8777];
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA2BVRgvafq41Ww1bysrTCFxHte5wexAFo",
+  databaseURL: "https://ambulance-help14-default-rtdb.firebaseio.com",
+  projectId: "ambulance-help14"
+};
+let fbdb = null;
+try { firebase.initializeApp(firebaseConfig); fbdb = firebase.database(); }
+catch (e) { console.error('Firebase failed to initialize', e); }
+
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (state.sessionToken) headers.Authorization = `Bearer ${state.sessionToken}`;
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: 'include' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+/* ============================================================
+   STATIC SEED & EMERGENCY DATA
+   ============================================================ */
+const SEED_HOSPITALS = [
+  {name:'Bombay Hospital', desk:'Emergency Desk', phone:'+91 22 2206 7676', lat:18.9410, lng:72.8280, beds:{ICU:3, Ventilator:1, Cardiac:2, OT:0}, status:'approved'},
+  {name:'Lilavati Hospital', desk:'Emergency Helpline', phone:'+91 84228 91032', lat:19.0544, lng:72.8296, beds:{ICU:0, Ventilator:0, Cardiac:4, OT:2}, status:'approved'},
+  {name:'KEM Hospital (Seth GS Medical College)', desk:'Casualty Ward', phone:'+91 22 2410 7000', lat:19.0016, lng:72.8419, beds:{ICU:6, Ventilator:5, Cardiac:1, OT:3}, status:'approved'},
+  {name:'Lokmanya Tilak Municipal Hospital (Sion)', desk:'Trauma Centre Desk', phone:'+91 22 2407 6381', lat:19.0430, lng:72.8623, beds:{ICU:1, Ventilator:0, Cardiac:0, OT:1}, status:'approved'},
+];
+const POLICE_STATIONS = [
+  {name:'Bandra Police Station (Zone IX)', phone:'+91 22 2642 2042', lat:19.0544, lng:72.8296},
+  {name:'MIDC Police Station, Andheri (Zone X)', phone:'+91 22 2836 7767', lat:19.1197, lng:72.8697},
+  {name:'Mulund Police Station (Zone VII)', phone:'+91 22 2592 8383', lat:19.1726, lng:72.9425},
+  {name:'Dahisar Police Station (Zone XII)', phone:'+91 22 2828 3889', lat:19.2513, lng:72.8593},
+  {name:'Mumbai Police Control Room', phone:'100 / 112', lat:18.9388, lng:72.8354},
+];
+
+let hospitalsCache = {};
+let redAlertsCache = {};
+let driversCache = {};
+let policeCache = {};
+let presenceCache = {};
+let cachesLoaded = { drivers: false, police: false };
+let pendingAuthUser = null;
+
+let state = {
+  view: 'landing',
+  prevView: 'driverHospitals',
+  role: null,
+  email: '',
+  userName: '',
+  authTargetRole: 'Citizen',
+  authError: '',
+  sessionToken: localStorage.getItem('raksha_token') || '',
+  otpChallengeToken: '',
+  otpResentMsg: '',
+  condition: 'general',
+  userLocation: { lat: SELF_LATLNG[0], lng: SELF_LATLNG[1], isFallback: false },
+  rankedHospitals: [],
+  fallbackChain: [],
+  rerouteAlert: null,
+  lastNotifiedRerouteKey: '',
+  driverId: localStorage.getItem('raksha_driver_id') || null,
+  policeId: localStorage.getItem('raksha_police_id') || null,
+  hospitalId: localStorage.getItem('raksha_hospital_id') || null,
+  hospName: localStorage.getItem('raksha_hospital_name') || '',
+  drvName: '',
+  polName: '',
+  lockedHospital: null,
+  trafficInfo: null,
+  incomingCallId: null,
+  incomingCall: null,
+  pendingCallHospitalId: null,
+  pendingCallMode: null,
+  callFallbackQueue: [],
+  callAttemptIndex: 1,
+  callTotalAttempts: 1,
+  callVitals: null,
+  incomingAmbulances: {},
+  _callListenerAttached: false,
+  _presenceSet: false,
+  _locListenerAttached: false,
+  _trafficLoading: false,
+};
+
+/* ============================================================
+   IMAGE COMPRESSION, GEO & TRIAGE
+   ============================================================ */
+function fileToCompressedBase64(file, maxDim = 800, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = (e) => { img.src = e.target.result; };
+    reader.onerror = reject;
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > height && width > maxDim) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+      else if (height > maxDim) { width = Math.round(width * (maxDim / height)); height = maxDim; }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality).split(',')[1]);
+    };
+    img.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function approxDistanceKm(lat, lng) {
+  return haversineKm(state.userLocation.lat, state.userLocation.lng, lat, lng).toFixed(1) + ' km';
+}
+function bedClass(n) { if (n === 0) return 'full'; if (n <= 2) return 'low'; return 'avail'; }
+function nowTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function resolveUserLocation() {
+  const pos = await new Promise(resolve => {
+    if (!navigator.geolocation) { resolve(null); return; }
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, isFallback: false }),
+      () => resolve(null), { enableHighAccuracy: true, timeout: 6000 }
+    );
+  });
+  if (pos) state.userLocation = pos;
+  else state.userLocation = { lat: SELF_LATLNG[0], lng: SELF_LATLNG[1], isFallback: true };
+  return state.userLocation;
+}
+
+function nearestPoliceStation(lat, lng) {
+  let best = null, bestD = Infinity;
+  POLICE_STATIONS.forEach(s => { const d = haversineKm(lat, lng, s.lat, s.lng); if (d < bestD) { bestD = d; best = s; } });
+  return best ? { ...best, distance: bestD.toFixed(1) + ' km' } : null;
+}
+function nearestHospitalTo(lat, lng) {
+  let best = null, bestD = Infinity;
+  approvedHospitalsList().forEach(h => { const d = haversineKm(lat, lng, h.lat, h.lng); if (d < bestD) { bestD = d; best = h; } });
+  return best ? { ...best, distance: bestD.toFixed(1) + ' km' } : null;
+}
+
+const CONDITION_RULES = {
+  respiratory: { primary: 'Ventilator', secondary: 'ICU', label: 'Ventilator / Respiratory' },
+  cardiac: { primary: 'Cardiac', secondary: 'ICU', label: 'Cardiac Emergency' },
+  trauma: { primary: 'OT', secondary: 'ICU', label: 'Trauma / Heavy Bleeding' },
+  critical_icu: { primary: 'ICU', secondary: 'Ventilator', label: 'Critical ICU' },
+  general: { primary: null, secondary: null, label: 'General Emergency' },
+};
+
+function computeLocalRanking(lat, lng, condition, trafficFactor = 1.1) {
+  const rule = CONDITION_RULES[condition] || CONDITION_RULES.general;
+  const list = approvedHospitalsList().map(h => {
+    const beds = h.beds || {};
+    const distKm = haversineKm(lat, lng, h.lat, h.lng);
+    const estMins = Math.max(2, Math.round((distKm / 28) * 60 * trafficFactor));
+    const totalBeds = Object.values(beds).reduce((a, v) => a + (Number(v) || 0), 0);
+    let suitable = totalBeds > 0, isBackupOnly = false, penalty = 0, reason = 'Beds available';
+    if (rule.primary) {
+      const p = Number(beds[rule.primary]) || 0;
+      const s = rule.secondary ? (Number(beds[rule.secondary]) || 0) : 0;
+      if (p > 0) { suitable = true; reason = `${rule.primary} ready (${p})`; }
+      else if (s > 0) { suitable = true; isBackupOnly = true; penalty = 45; reason = `${rule.primary} full — ${rule.secondary} backup (${s})`; }
+      else { suitable = false; penalty = 1000; reason = `No ${rule.primary} / ${rule.secondary}`; }
+    } else if (totalBeds === 0) {
+      suitable = false; penalty = 1000; reason = 'All beds full';
+    }
+    const matchScore = Math.max(0, Math.round(100 - distKm * 2.5 - estMins * 0.6 - penalty));
+    return { ...h, distanceKm: Number(distKm.toFixed(1)), estimatedMins: estMins, suitable, isBackupOnly, reason, matchScore };
+  }).sort((a, b) => {
+    if (a.suitable !== b.suitable) return a.suitable ? -1 : 1;
+    if (a.isBackupOnly !== b.isBackupOnly) return a.isBackupOnly ? 1 : -1;
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    return a.distanceKm - b.distanceKm;
+  });
+  state.rankedHospitals = list;
+  state.fallbackChain = list.filter(h => h.suitable).slice(0, 3).map(h => h.id);
+  return list;
+}
+
+async function refreshSmartRanking() {
+  const loc = await resolveUserLocation();
+  const tf = state.trafficInfo?.trafficFactor || 1.1;
+  try {
+    const data = await apiFetch('/api/triage/rank', {
+      method: 'POST',
+      body: JSON.stringify({ lat: loc.lat, lng: loc.lng, condition: state.condition, trafficFactor: tf, hospitals: approvedHospitalsList() })
+    });
+    state.rankedHospitals = data.ranked || [];
+    state.fallbackChain = data.fallbackChain || [];
+  } catch {
+    computeLocalRanking(loc.lat, loc.lng, state.condition, tf);
+  }
+  checkLiveReroute();
+  if (['patientHospitals', 'driverHospitals', 'driverHome'].includes(state.view)) render();
+}
+
+function checkLiveReroute() {
+  if (state.role !== 'Driver' || !state.lockedHospital) { state.rerouteAlert = null; state.lastNotifiedRerouteKey = ''; return; }
+  const locked = hospitalsCache[state.lockedHospital];
+  if (!locked) return;
+  const rule = CONDITION_RULES[state.condition] || CONDITION_RULES.general;
+  const pOk = rule.primary ? ((locked.beds?.[rule.primary] || 0) > 0) : Object.values(locked.beds || {}).some(v => v > 0);
+  const sOk = rule.secondary ? ((locked.beds?.[rule.secondary] || 0) > 0) : false;
+  const stillSuitable = pOk || sOk;
+
+  if (!stillSuitable) {
+    const alt = (state.rankedHospitals || []).find(h => h.id !== state.lockedHospital && h.suitable);
+    const key = `${state.lockedHospital}->${alt ? alt.id : 'none'}`;
+    state.rerouteAlert = {
+      lostHospital: locked.name,
+      missingResource: rule.primary || 'Beds',
+      altId: alt ? alt.id : null,
+      altName: alt ? alt.name : null,
+      altReason: alt ? alt.reason : null,
+      altMins: alt ? alt.estimatedMins : null,
+    };
+    if (state.lastNotifiedRerouteKey !== key) {
+      state.lastNotifiedRerouteKey = key;
+      notifyLoud('RAKSHA Re-Route Alert', alt ? `${locked.name} full. Switch to ${alt.name}.` : `${locked.name} lost capacity. No nearby backup found.`);
+    }
+  } else {
+    state.rerouteAlert = null;
+    state.lastNotifiedRerouteKey = '';
+  }
+}
+
+/* ============================================================
+   FIREBASE LISTENERS & CLEANUP
+   ============================================================ */
+function approvedHospitalsList() {
+  return Object.entries(hospitalsCache).filter(([_, h]) => h.status === 'approved').map(([id, h]) => ({ id, ...h }));
+}
+function redAlertsList() {
+  return Object.entries(redAlertsCache).map(([id, a]) => ({ id, ...a })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+function seedHospitalsIfEmpty() {
+  if (!fbdb) return;
+  fbdb.ref('hospitals').once('value').then(snap => {
+    if (!snap.exists()) SEED_HOSPITALS.forEach(h => { const k = fbdb.ref('hospitals').push().key; fbdb.ref('hospitals/' + k).set(h); });
+  });
+}
+function listenAll() {
+  if (!fbdb) return;
+  fbdb.ref('hospitals').on('value', snap => {
+    hospitalsCache = snap.val() || {};
+    computeLocalRanking(state.userLocation.lat, state.userLocation.lng, state.condition, state.trafficInfo?.trafficFactor || 1.1);
+    checkLiveReroute();
+    if (['landing', 'patientHospitals', 'driverHospitals', 'driverHome', 'hospitalDashboard', 'admin'].includes(state.view)) render();
+  });
+  fbdb.ref('redAlerts').limitToLast(50).on('value', snap => {
+    redAlertsCache = snap.val() || {};
+    if (['patientHome', 'driverHome', 'policeHome', 'hospitalDashboard', 'admin'].includes(state.view)) render();
+  });
+  fbdb.ref('driverRequests').on('value', snap => {
+    driversCache = snap.val() || {};
+    cachesLoaded.drivers = true;
+    if (pendingAuthUser && pendingAuthUser.role === 'Driver') {
+      const u = pendingAuthUser; pendingAuthUser = null;
+      completeAuthenticatedLogin(state.sessionToken, u);
+      return;
+    }
+    if (['admin', 'driverPending'].includes(state.view)) render();
+  });
+  fbdb.ref('policeRequests').on('value', snap => {
+    policeCache = snap.val() || {};
+    cachesLoaded.police = true;
+    if (pendingAuthUser && pendingAuthUser.role === 'Police') {
+      const u = pendingAuthUser; pendingAuthUser = null;
+      completeAuthenticatedLogin(state.sessionToken, u);
+      return;
+    }
+    if (['admin', 'policePending'].includes(state.view)) render();
+  });
+  fbdb.ref('presence').on('value', snap => { presenceCache = snap.val() || {}; });
+}
+
+async function refreshTrafficForDriver() {
+  if (state._trafficLoading) return;
+  state._trafficLoading = true;
+  const loc = await resolveUserLocation();
+  try {
+    state.trafficInfo = await apiFetch(`/api/traffic?lat=${loc.lat}&lng=${loc.lng}`);
+  } catch {
+    state.trafficInfo = { label: 'Traffic offline (baseline)', level: 'pending', trafficFactor: 1.15 };
+  }
+  state._trafficLoading = false;
+  if (state.view === 'driverHome') render();
+}
+
+/* ============================================================
+   WEBRTC TELE-CONSULTATION + H1 -> H2 -> H3 FALLBACK CHAIN
+   ============================================================ */
+const ICE_SERVERS = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+]};
+let pc = null, localStream = null, currentCallId = null, ringTimeout = null;
+let recordingEnabled = false, recorder = null, recordedChunks = [], audioCtx = null;
+
+function notifyLoud(title, body) {
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch {}
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.18, ctx.currentTime);
+    o.start(); o.stop(ctx.currentTime + 0.3);
+  } catch {}
+}
+
+async function acquireCallMedia() {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+  catch {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); }
+    catch { return null; }
+  }
+}
+
+function attachRemoteStream(stream) {
+  setTimeout(() => { const v = document.getElementById('remoteVideo'); if (v) v.srcObject = stream; }, 100);
+  if (recordingEnabled && !recorder) startRecording(localStream, stream);
+}
+function startRecording(local, remote) {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    if (local?.getAudioTracks().length) audioCtx.createMediaStreamSource(new MediaStream(local.getAudioTracks())).connect(dest);
+    if (remote?.getAudioTracks().length) audioCtx.createMediaStreamSource(new MediaStream(remote.getAudioTracks())).connect(dest);
+    recordedChunks = [];
+    recorder = new MediaRecorder(dest.stream);
+    recorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    recorder.start();
+  } catch (e) { console.error('Recording failed', e); }
+}
+function endCallCleanup() {
+  if (pc) { try { pc.close(); } catch {} pc = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (ringTimeout) { clearTimeout(ringTimeout); ringTimeout = null; }
+  if (currentCallId && fbdb) {
+    fbdb.ref('calls/' + currentCallId).off();
+    fbdb.ref(`calls/${currentCallId}/candidatesCaller`).off();
+    fbdb.ref(`calls/${currentCallId}/candidatesCallee`).off();
+  }
+  currentCallId = null;
+  if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
+}
+function finalizeCallEnd(msg) {
+  if (recorder && recorder.state !== 'inactive') {
+    recorder.stop();
+    recorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+      state.lastRecordingUrl = URL.createObjectURL(blob);
+      state.lastRecordingName = 'raksha-call-' + Date.now() + '.webm';
+      state.lastCallMessage = msg || '';
+      recorder = null; recordedChunks = []; recordingEnabled = false;
+      endCallCleanup();
+      go('callEnded');
+    };
+  } else {
+    recordingEnabled = false;
+    endCallCleanup();
+    if (msg) alert(msg);
+    go(state.role === 'Hospital' ? 'hospitalDashboard' : 'driverHome');
+  }
+}
+
+function escalateOrEnd(statusReason) {
+  if (state.callFallbackQueue && state.callFallbackQueue.length > 0) {
+    const nextId = state.callFallbackQueue.shift();
+    if (hospitalsCache[nextId]) {
+      if (pc) { try { pc.close(); } catch {} pc = null; }
+      if (ringTimeout) { clearTimeout(ringTimeout); ringTimeout = null; }
+      if (currentCallId && fbdb) {
+        fbdb.ref('calls/' + currentCallId).off();
+        fbdb.ref(`calls/${currentCallId}/candidatesCallee`).off();
+      }
+      currentCallId = null;
+      state.callAttemptIndex += 1;
+      startCall(nextId, state.callVitals, state.callFallbackQueue, false);
+      return;
+    }
+  }
+  finalizeCallEnd(statusReason === 'declined' ? 'Hospital declined call.' : 'No answer from available hospitals.');
+}
+
+async function startCall(hospitalId, vitals, fallbackQueue = [], resetAttempt = true) {
+  if (!fbdb) { alert('Backend not connected.'); setBtnLoading('connectDocBtn', false, 'Connect Doctor Now'); return; }
+  const h = hospitalsCache[hospitalId];
+  if (!h) { alert('Hospital not found.'); setBtnLoading('connectDocBtn', false, 'Connect Doctor Now'); return; }
+  if (!window.isSecureContext) { alert('WebRTC calling requires HTTPS.'); setBtnLoading('connectDocBtn', false, 'Connect Doctor Now'); return; }
+  if (resetAttempt) {
+    state.callAttemptIndex = 1;
+    state.callTotalAttempts = 1 + fallbackQueue.length;
+  }
+  state.callFallbackQueue = fallbackQueue;
+  state.callVitals = vitals;
+  state.currentCallTargetName = h.name;
+
+  if (!localStream) {
+    localStream = await acquireCallMedia();
+    if (!localStream) { alert('Microphone/camera permission denied.'); setBtnLoading('connectDocBtn', false, 'Connect Doctor Now'); return; }
+  }
+  try {
+    pc = new RTCPeerConnection(ICE_SERVERS);
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    const callRef = fbdb.ref('calls').push();
+    currentCallId = callRef.key;
+    pc.onicecandidate = e => { if (e.candidate) fbdb.ref(`calls/${currentCallId}/candidatesCaller`).push(e.candidate.toJSON()); };
+    pc.ontrack = e => attachRemoteStream(e.streams[0]);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await callRef.set({
+      from: state.drvName || state.email || 'Ambulance Driver', fromRole: state.role,
+      to: hospitalId, toName: h.name, status: 'ringing', recording: recordingEnabled,
+      offer: { type: offer.type, sdp: offer.sdp }, createdAt: Date.now(), vitals: vitals || null
+    });
+    go('callScreen');
+
+    fbdb.ref(`calls/${currentCallId}`).on('value', snap => {
+      const c = snap.val(); if (!c) return;
+      if (c.answer && pc && !pc.currentRemoteDescription) pc.setRemoteDescription(new RTCSessionDescription(c.answer));
+      if (c.status === 'accepted') {
+        if (ringTimeout) { clearTimeout(ringTimeout); ringTimeout = null; }
+        const st = document.querySelector('.call-status');
+        if (st) st.textContent = `Connected to ${h.name}`;
+      }
+      if (c.status === 'declined' || c.status === 'missed') escalateOrEnd(c.status);
+      else if (c.status === 'ended') finalizeCallEnd('Call ended.');
+    });
+    fbdb.ref(`calls/${currentCallId}/candidatesCallee`).on('child_added', snap => {
+      if (pc) pc.addIceCandidate(new RTCIceCandidate(snap.val())).catch(() => {});
+    });
+    ringTimeout = setTimeout(() => {
+      if (!currentCallId) return;
+      fbdb.ref(`calls/${currentCallId}`).once('value').then(snap => {
+        const c = snap.val();
+        if (c && c.status === 'ringing') fbdb.ref(`calls/${currentCallId}/status`).set('missed');
+      });
+    }, 20000);
+  } catch (err) {
+    console.error('Call setup failed:', err);
+    setBtnLoading('connectDocBtn', false, 'Connect Doctor Now');
+    endCallCleanup();
+    alert('Failed to start call.');
+  }
+}
+
+function listenIncomingCalls() {
+  if (!fbdb || state.role !== 'Hospital' || !state.hospitalId) return;
+  const q = fbdb.ref('calls').orderByChild('to').equalTo(state.hospitalId);
+  q.on('child_added', snap => {
+    const c = snap.val();
+    if (c && c.status === 'ringing' && !currentCallId) {
+      state.incomingCallId = snap.key; state.incomingCall = c;
+      notifyLoud('Incoming Emergency Call', `${c.fromRole || 'Driver'} is calling`);
+      if (state.view === 'hospitalDashboard') render();
+    }
+  });
+  q.on('child_changed', snap => {
+    const c = snap.val();
+    if (state.incomingCallId === snap.key && c && c.status !== 'ringing') {
+      state.incomingCallId = null; state.incomingCall = null;
+      if (state.view === 'hospitalDashboard') render();
+    }
+  });
+}
+async function acceptIncomingCall() {
+  const callId = state.incomingCallId;
+  if (!callId || !fbdb) return;
+  const snap = await fbdb.ref('calls/' + callId).once('value');
+  const c = snap.val();
+  if (!c || c.status !== 'ringing') { state.incomingCallId = null; render(); return; }
+  localStream = await acquireCallMedia();
+  if (!localStream) {
+    fbdb.ref(`calls/${callId}/status`).set('declined');
+    state.incomingCallId = null; state.incomingCall = null;
+    alert('Microphone/camera permission denied — call declined so driver can escalate.');
+    render(); return;
+  }
+  try {
+    pc = new RTCPeerConnection(ICE_SERVERS);
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    currentCallId = callId;
+    state.currentCallTargetName = c.from || 'Ambulance Driver';
+    pc.onicecandidate = e => { if (e.candidate) fbdb.ref(`calls/${callId}/candidatesCallee`).push(e.candidate.toJSON()); };
+    pc.ontrack = e => attachRemoteStream(e.streams[0]);
+    await pc.setRemoteDescription(new RTCSessionDescription(c.offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await fbdb.ref(`calls/${callId}`).update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'accepted' });
+    state.incomingCallId = null;
+    go('callScreen');
+    fbdb.ref(`calls/${callId}/candidatesCaller`).on('child_added', s2 => { if (pc) pc.addIceCandidate(new RTCIceCandidate(s2.val())).catch(() => {}); });
+    fbdb.ref(`calls/${callId}`).on('value', s2 => { const cc = s2.val(); if (cc && cc.status === 'ended') finalizeCallEnd('Call ended.'); });
+  } catch (err) {
+    console.error('Accept call failed:', err);
+    endCallCleanup();
+  }
+}
+function declineIncomingCall() {
+  if (state.incomingCallId && fbdb) fbdb.ref(`calls/${state.incomingCallId}/status`).set('declined');
+  state.incomingCallId = null; state.incomingCall = null; render();
+}
+function endCurrentCall() {
+  if (currentCallId && fbdb) fbdb.ref(`calls/${currentCallId}/status`).set('ended');
+  finalizeCallEnd(null);
+}
+
+let geoWatchId = null;
+function startSharingLocation(hospitalId) {
+  if (!navigator.geolocation || !fbdb || !state.driverId) return;
+  if (geoWatchId) navigator.geolocation.clearWatch(geoWatchId);
+  geoWatchId = navigator.geolocation.watchPosition(pos => {
+    state.userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, isFallback: false };
+    fbdb.ref('driverLocations/' + state.driverId).set({
+      lat: pos.coords.latitude, lng: pos.coords.longitude,
+      hospitalId, driverName: state.drvName || state.email || 'Driver', updatedAt: Date.now()
+    });
+  }, () => {}, { enableHighAccuracy: true });
+}
+function stopSharingLocation() {
+  if (geoWatchId) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
+  if (fbdb && state.driverId) fbdb.ref('driverLocations/' + state.driverId).remove().catch(() => {});
+}
+
+/* ============================================================
+   ROUTER & MAP
+   ============================================================ */
+function go(view) { state.view = view; render(); window.scrollTo(0, 0); }
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = (views[state.view] ? views[state.view]() : views.landing()) + footerLegalHtml();
+  renderCookieBanner();
+  bindEvents();
+  if (state.view === 'patientHospitals') initMap('mapPatient', false);
+  if (state.view === 'driverHospitals') initMap('mapDriver', false);
+  if (state.view === 'policeHome') initMap('mapPolice', true);
+  if (state.view === 'callScreen') {
+    const lv = document.getElementById('localVideo');
+    if (lv && localStream) lv.srcObject = localStream;
+  }
+  if (state.role === 'Driver' && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+  if (state.role === 'Hospital' && state.hospitalId && fbdb) {
+    if (!state._callListenerAttached) { state._callListenerAttached = true; listenIncomingCalls(); }
+    if (!state._presenceSet) {
+      state._presenceSet = true;
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+      const pRef = fbdb.ref('presence/' + state.hospitalId);
+      pRef.set(true); pRef.onDisconnect().set(false);
+    }
+    if (!state._locListenerAttached) {
+      state._locListenerAttached = true;
+      fbdb.ref('driverLocations').orderByChild('hospitalId').equalTo(state.hospitalId).on('value', snap => {
+        state.incomingAmbulances = snap.val() || {};
+        if (state.view === 'hospitalDashboard') render();
+      });
+    }
+  }
+  if (state.view === 'driverHome' && !state.trafficInfo && !state._trafficLoading) refreshTrafficForDriver();
+}
+
+function initMap(containerId, showPolice) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (typeof L === 'undefined') {
+    el.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:12px;font-family:var(--mono);padding:16px;text-align:center;">Map unavailable offline.</div>`;
+    return;
+  }
+  const center = [state.userLocation.lat, state.userLocation.lng];
+  const map = L.map(containerId, { zoomControl: false, attributionControl: false }).setView(center, 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+  L.marker(center, { icon: L.divIcon({ className: 'pin-self', iconSize: [14, 14] }) }).addTo(map).bindPopup(state.userLocation.isFallback ? '<b>Default Location (GPS Off)</b>' : '<b>Your GPS Location</b>');
+  approvedHospitalsList().forEach(h => {
+    L.marker([h.lat, h.lng], { icon: L.divIcon({ className: 'pin-hosp', iconSize: [14, 14] }) })
+      .addTo(map).bindPopup(`<b>${escapeHtml(h.name)}</b><br>${escapeHtml(h.desk || 'Emergency Desk')}<br>${escapeHtml(approxDistanceKm(h.lat, h.lng))} away`);
+  });
+  if (showPolice) {
+    POLICE_STATIONS.forEach(s => {
+      L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'pin-police', iconSize: [14, 14] }) })
+        .addTo(map).bindPopup(`<b>🚓 ${escapeHtml(s.name)}</b><br>${escapeHtml(s.phone)}`);
+    });
+  }
+  setTimeout(() => map.invalidateSize(), 150);
+}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+const views = {};
+
+function gpsWarnHtml() {
+  return state.userLocation.isFallback
+    ? `<div class="gps-warn-banner">⚠ GPS unavailable — using Mumbai default. Enable location for accurate distances.</div>`
+    : '';
+}
+function rerouteBannerHtml() {
+  if (!state.rerouteAlert) return '';
+  const r = state.rerouteAlert;
+  return `<div class="reroute-banner">
+    <div class="rhead">⚠ Live Re-Route Alert</div>
+    <div class="rbody"><b>${escapeHtml(r.lostHospital)}</b> no longer has <b>${escapeHtml(r.missingResource)}</b> capacity. ${r.altId ? `Switch to <b>${escapeHtml(r.altName)}</b> (${escapeHtml(r.altReason)}, ~${r.altMins} min)?` : 'No suitable nearby hospital found — check list manually.'}</div>
+    ${r.altId ? `<button class="btn btn-amber" data-action="acceptReroute" data-id="${escapeHtml(r.altId)}">Switch Route to ${escapeHtml(r.altName)}</button>` : ''}
+  </div>`;
+}
+
+function topbar(title, backView) {
+  return `<div class="topbar">
+    ${backView ? `<button class="back-btn" data-go="${escapeHtml(backView)}">← ${escapeHtml(title)}</button>` : `<div class="brand"><span class="dot"></span>RAKSHA</div>`}
+    <div style="display:flex; align-items:center; gap:8px;">
+      ${state.role ? `<span class="role-tag">${escapeHtml(state.role)}</span>` : ''}
+      ${state.role ? `<button class="back-btn" data-action="logout" style="border:1px solid var(--border); border-radius:6px; padding:5px 10px; font-size:12px;">⏻ Logout</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function footerLegalHtml() {
+  return `<div class="footer-legal">
+    <div>© 2026 Daksh Dahore · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a> · <a data-go="medicalDisclaimer">108 &amp; Medical Disclaimer</a> · <a data-action="resetCookies">Cookie Settings</a></div>
+    <div>Support &amp; Grievance: ${escapeHtml(SUPPORT_EMAIL)}</div>
+  </div>`;
+}
+
+views.landing = () => `
+  <div class="hero">
+    <div class="dot-lg">✦</div>
+    <h1>RAKSHA</h1>
+    <p>Smart Emergency Routing &amp; Tele-Consultation Network. Connecting citizens, ambulances, hospitals, and police in real time.</p>
+  </div>
+  ${state.authError ? `<div class="pad" style="padding-top:0;padding-bottom:8px;"><div class="status-msg err">${escapeHtml(state.authError)}</div></div>` : ''}
+  <div class="role-grid">
+    <div class="role-card patient" data-action="startRoleAuth" data-target="Citizen"><span class="icon">◈</span><div class="name">Citizen / Attendant</div><div class="desc">Email or Google sign-in · live beds &amp; triage</div></div>
+    <div class="role-card hospital" data-go="hospitalLogin"><span class="icon">◇</span><div class="name">Hospital</div><div class="desc">Manage ICU/Ventilator beds &amp; tele-calls</div></div>
+    <div class="role-card driver" data-action="startRoleAuth" data-target="Driver"><span class="icon">▲</span><div class="name">Ambulance Driver</div><div class="desc">Smart routing, live reroute &amp; doctor call</div></div>
+    <div class="role-card police" data-action="startRoleAuth" data-target="Police"><span class="icon">●</span><div class="name">Police</div><div class="desc">Verify &amp; broadcast red alerts</div></div>
+  </div>
+  <a class="admin-link" data-go="adminLogin">→ admin control panel</a>
+`;
+
+views.emailAuth = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad">
+    <h1 class="page-title">${escapeHtml(state.authTargetRole)} Sign-In</h1>
+    <p class="subtitle">Sign in with email or Google. By continuing, you confirm you are 18+ and accept our <a href="terms.html" style="color:var(--teal);">Terms</a> and <a href="privacy.html" style="color:var(--teal);">Privacy Policy</a>.</p>
+    <div class="field"><label>Email address</label><input id="authEmailInput" type="email" placeholder="you@example.com" value="${escapeHtml(state.email)}"></div>
+    <button class="btn btn-primary" id="sendOtpBtn" data-action="sendEmailOtp">Send Email Verification Code</button>
+    <div class="divider">OR</div>
+    <button class="btn btn-google" id="googleBtn" data-action="loginWithGoogle">Continue with Google</button>
+    <div id="authMsg" style="margin-top:12px;"></div>
+  </div>
+`;
+
+views.emailOtp = () => `
+  ${topbar('Back', 'emailAuth')}
+  <div class="pad">
+    <h1 class="page-title">Check your email</h1>
+    <p class="subtitle">Enter or paste the 6-digit code sent to <b>${escapeHtml(state.email)}</b>.</p>
+    <div class="otp-row field">${[0,1,2,3,4,5].map(i => `<input maxlength="1" class="otpDigit" data-i="${i}" inputmode="numeric">`).join('')}</div>
+    <button class="btn btn-primary" id="verifyOtpBtn" data-action="verifyEmailOtp">Verify &amp; Continue</button>
+    <button class="btn btn-ghost" data-action="resendEmailOtp" style="width:100%; margin-top:8px;">Resend code</button>
+    <div id="otpMsg" style="margin-top:12px;">${state.otpResentMsg ? `<div class="status-msg ok">${escapeHtml(state.otpResentMsg)}</div>` : ''}</div>
+  </div>
+`;
+
+/* ---------------- CITIZEN ---------------- */
+views.patientHome = () => {
+  const activeAlerts = redAlertsList().filter(a => a.broadcast);
+  return `
+  ${topbar('', null)}
+  ${activeAlerts.length ? `<div class="alert-banner"><span class="icon">⚠</span><span class="txt">${activeAlerts.length} verified red alert(s): ${escapeHtml(activeAlerts[0].loc)}</span></div>` : ''}
+  <div class="pad">
+    <h1 class="page-title">Citizen Dashboard</h1>
+    <p class="subtitle">${escapeHtml(state.email)} · Verified</p>
+    <div class="status-msg pending">In any life-threatening emergency, call <b>108</b> or <b>112</b> first. RAKSHA helps identify hospitals with live ICU/Ventilator capacity.</div>
+    <div class="field"><label>Patient Condition / Triage Need</label>
+      <select id="citizenCondition" data-action-change="setCondition">
+        ${Object.entries(CONDITION_RULES).map(([k, r]) => `<option value="${k}" ${state.condition === k ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-teal" id="findHospBtn" data-action="openSmartHospitals" data-target="patientHospitals" style="margin-bottom:12px;">Find Suitable Hospitals</button>
+    <button class="btn btn-red" data-go="reportAlert">Report a Red Alert</button>
+  </div>
+`;};
+
+views.patientHospitals = () => `
+  ${topbar('Home', 'patientHome')}
+  ${gpsWarnHtml()}
+  <div class="map-box"><div id="mapPatient" style="height:100%; width:100%;"></div></div>
+  <div class="pad" style="padding-top:0">
+    <div class="field"><label>Filter Condition</label>
+      <select data-action-change="setCondition">
+        ${Object.entries(CONDITION_RULES).map(([k, r]) => `<option value="${k}" ${state.condition === k ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="section-label">Ranked for: ${escapeHtml((CONDITION_RULES[state.condition] || CONDITION_RULES.general).label)}</div>
+    ${(state.rankedHospitals.length ? state.rankedHospitals : approvedHospitalsList()).map(h => hospitalCard(h, false, false)).join('') || '<p style="color:var(--muted);font-size:13px;">Loading hospitals...</p>'}
+  </div>
+`;
+
+function hospitalCard(h, withLock, withCall) {
+  const suitableClass = h.suitable === false ? 'unsuitable' : '';
+  const badgeClass = h.suitable === false ? 'badge-err' : (h.isBackupOnly ? 'badge-warn' : 'badge-verified');
+  const badgeText = h.suitable === false ? 'capacity full' : (h.isBackupOnly ? 'backup only' : '✓ ready');
+  return `<div class="hosp-card ${suitableClass}">
+    <div class="hh">
+      <div>
+        <div class="hname">${escapeHtml(h.name)}</div>
+        <div class="hdist">${h.distanceKm !== undefined ? `${h.distanceKm} km · ~${h.estimatedMins} min` : escapeHtml(approxDistanceKm(h.lat, h.lng))} · ${escapeHtml(h.desk || 'Emergency Desk')}</div>
+        ${h.reason ? `<div class="hdist" style="color:${h.suitable === false ? 'var(--red)' : (h.isBackupOnly ? 'var(--amber)' : 'var(--teal)')};">${escapeHtml(h.reason)}</div>` : ''}
+      </div>
+      <span class="${badgeClass}">${badgeText}</span>
+    </div>
+    <div class="bed-grid">
+      ${Object.entries(h.beds || {}).map(([k, v]) => `<div class="bed-pill ${bedClass(v)}"><div class="n">${Number(v) || 0}</div><div class="l">${escapeHtml(k)}</div></div>`).join('')}
+    </div>
+    ${(withLock || withCall) ? `<div class="hosp-actions">
+      ${withCall ? `<button class="btn btn-outline" data-action="openVitalsForm" data-id="${escapeHtml(h.id)}" data-mode="direct" data-from="${escapeHtml(state.view)}">📞 Call Doctor</button>` : ''}
+      ${withLock ? `<button class="btn btn-teal" data-action="lockHospital" data-id="${escapeHtml(h.id)}">${state.lockedHospital === h.id ? 'Locked ✓' : 'Lock Route'}</button>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
+/* ---------------- AMBULANCE DRIVER ---------------- */
+views.driverRegister = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad">
+    <h1 class="page-title">Driver Verification</h1>
+    <p class="subtitle">Signed in as <b>${escapeHtml(state.email)}</b>. Upload your license and vehicle RC for admin approval.</p>
+    <div class="field"><label>Full name</label><input id="drvName" placeholder="Your full name"></div>
+    <div class="field"><label>Driving license (TR/HMV)</label><div class="file-field"><input type="file" id="dlFile" accept="image/*"><div class="ph">Tap to upload DL photo</div><div class="fname" id="dlName"></div></div></div>
+    <div class="field"><label>Vehicle RC</label><div class="file-field"><input type="file" id="rcFile" accept="image/*"><div class="ph">Tap to upload RC photo</div><div class="fname" id="rcName"></div></div></div>
+    <button class="btn btn-primary" id="submitDriverBtn" data-action="submitDriver">Submit for Review</button>
+  </div>
+`;
+
+views.driverPending = () => `
+  ${topbar('', null)}
+  <div class="center-pad">
+    <div style="border:1px solid var(--amber); background:var(--amber-dim); color:var(--amber); margin:0 auto 18px; width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center;">⏳</div>
+    <h1 class="page-title">Pending Admin Approval</h1>
+    <p class="subtitle">Your driver verification is saved and awaiting admin review (${escapeHtml(SUPPORT_EMAIL)}).</p>
+    <button class="btn btn-teal" data-action="checkDriverStatus" style="margin-bottom:10px;">Check Status</button>
+    <button class="btn btn-outline" data-go="landing">Back to Home</button>
+  </div>
+`;
+
+views.driverHome = () => {
+  const activeAlerts = redAlertsList().filter(a => a.broadcast);
+  const locked = state.lockedHospital ? hospitalsCache[state.lockedHospital] : null;
+  return `
+  ${topbar('', null)}
+  ${gpsWarnHtml()}
+  ${rerouteBannerHtml()}
+  ${activeAlerts.length ? `<div class="alert-banner"><span class="icon">⚠</span><span class="txt">${activeAlerts.length} active alert(s): ${escapeHtml(activeAlerts[0].loc)}</span></div>` : ''}
+  <div class="pad">
+    <h1 class="page-title">${escapeHtml(state.drvName || state.email)}</h1>
+    <span class="trust-badge verified">✓ verified driver · live routing active</span>
+    ${locked ? `
+      <div class="status-msg ok" style="margin-top:16px;">
+        <div><b>Locked Route:</b> ${escapeHtml(locked.name)} (${escapeHtml(approxDistanceKm(locked.lat, locked.lng))})</div>
+        <button class="btn btn-outline" data-action="unlockHospital" style="margin-top:10px;padding:8px;font-size:12px;">Unlock / Cancel Route</button>
+      </div>
+    ` : ''}
+    <div class="section-label">Live Traffic</div>
+    <div class="list-row"><div class="lname">Corridor traffic status</div><span class="trust-badge ${state.trafficInfo ? escapeHtml(state.trafficInfo.level) : 'pending'}">${state.trafficInfo ? escapeHtml(state.trafficInfo.label) : 'Checking...'}</span></div>
+    <div class="field" style="margin-top:16px;"><label>Emergency Condition</label>
+      <select id="driverCondition" data-action-change="setCondition">
+        ${Object.entries(CONDITION_RULES).map(([k, r]) => `<option value="${k}" ${state.condition === k ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-teal" id="driverHospBtn" data-action="openSmartHospitals" data-target="driverHospitals" style="margin:12px 0;">Smart Hospital Routing</button>
+    <button class="btn btn-outline" data-action="openVitalsForm" data-mode="fallback" data-from="driverHome" style="margin-bottom:12px;">📞 Call Doctor (Auto Fallback H1→H2→H3)</button>
+    <button class="btn btn-red" data-go="reportAlert">Report Red Alert</button>
+  </div>
+`;};
+
+views.driverHospitals = () => `
+  ${topbar('Home', 'driverHome')}
+  ${gpsWarnHtml()}
+  ${rerouteBannerHtml()}
+  <div class="map-box"><div id="mapDriver" style="height:100%; width:100%;"></div></div>
+  <div class="pad" style="padding-top:0">
+    <div class="field"><label>Switch Condition</label>
+      <select data-action-change="setCondition">
+        ${Object.entries(CONDITION_RULES).map(([k, r]) => `<option value="${k}" ${state.condition === k ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="section-label">Smart Ranked Hospitals (${escapeHtml((CONDITION_RULES[state.condition] || CONDITION_RULES.general).label)})</div>
+    ${(state.rankedHospitals.length ? state.rankedHospitals : approvedHospitalsList()).map(h => hospitalCard(h, true, true)).join('') || '<p style="color:var(--muted);font-size:13px;">Loading hospitals...</p>'}
+  </div>
+`;
+
+/* ---------------- HOSPITAL ---------------- */
+views.hospitalLogin = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad">
+    <h1 class="page-title">Hospital Portal</h1>
+    <p class="subtitle">Manage live ICU/Ventilator beds and answer ambulance tele-consultation calls.</p>
+    <div class="field"><label>Official hospital email</label><input id="hospLoginEmail" type="email" placeholder="admin@hospital.org"></div>
+    <div class="field"><label>Password</label><input id="hospLoginPass" type="password"></div>
+    <div id="hospLoginMsg"></div>
+    <button class="btn btn-primary" data-action="hospitalLoginSubmit">Log In</button>
+    <button class="btn btn-ghost" data-go="hospitalRegister" style="width:100%; margin-top:8px;">New hospital? Register here</button>
+  </div>
+`;
+
+views.hospitalRegister = () => `
+  ${topbar('Back', 'hospitalLogin')}
+  <div class="pad">
+    <h1 class="page-title">Register Hospital</h1>
+    <p class="subtitle">Admin (${escapeHtml(SUPPORT_EMAIL)}) is notified automatically. GPS location is captured for accurate routing.</p>
+    <div class="field"><label>Hospital name</label><input id="hospName" placeholder="e.g. City General Hospital"></div>
+    <div class="field"><label>Official email</label><input id="hospEmail" type="email" placeholder="admin@hospital.org"></div>
+    <div class="field"><label>Emergency desk name</label><input id="hospDesk" placeholder="e.g. Casualty / Trauma Desk" value="Emergency Desk"></div>
+    <div class="field"><label>Emergency helpline phone</label><input id="hospPhone" placeholder="+91 22 0000 0000"></div>
+    <div class="field"><label>Password (min 6 chars)</label><input id="hospPass" type="password"></div>
+    <div class="field"><label>Registration certificate photo</label>
+      <div class="file-field"><input type="file" id="hospDocFile" accept="image/*"><div class="ph">Tap to upload license</div><div class="fname" id="hospDocName"></div></div>
+    </div>
+    <button class="btn btn-primary" id="submitHospBtn" data-action="startHospitalVerify">Submit for Approval</button>
+  </div>
+`;
+
+views.hospitalPendingApproval = () => `
+  ${topbar('', null)}
+  <div class="center-pad">
+    <h1 class="page-title">Pending Admin Approval</h1>
+    <p class="subtitle">Your registration for <b>${escapeHtml(state.hospName)}</b> is awaiting admin approval.</p>
+    <button class="btn btn-teal" data-action="checkHospitalStatus" style="margin-bottom:10px;">Check Status</button>
+    <button class="btn btn-outline" data-go="hospitalLogin">Go to Hospital Login</button>
+  </div>
+`;
+
+views.hospitalDashboard = () => {
+  const h = hospitalsCache[state.hospitalId] || { name: state.hospName || 'Hospital', beds: { ICU: 0, Ventilator: 0, Cardiac: 0, OT: 0 } };
+  const activeAlerts = redAlertsList().filter(a => a.broadcast);
+  const ambulances = Object.entries(state.incomingAmbulances || {});
+  const c = state.incomingCall || {};
+  const v = c.vitals;
+  return `
+  ${topbar('', null)}
+  ${state.incomingCallId ? `
+    <div class="incoming-call-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="who">📞 Incoming Tele-Consultation</div><div class="sub">${escapeHtml(c.from || 'Ambulance Driver')}</div></div>
+        <div class="btns">
+          <button style="background:var(--teal); color:#052015;" data-action="acceptCall">Accept</button>
+          <button style="background:var(--red); color:#fff;" data-action="declineCall">Decline</button>
+        </div>
+      </div>
+      ${c.recording ? `<div style="font-family:var(--mono); font-size:11px; color:var(--amber); margin-top:8px;">⚠ Driver has enabled local audio recording for this call.</div>` : ''}
+      ${v ? `<div style="font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:8px; line-height:1.6;">BP: ${escapeHtml(v.bp)} · Pulse: ${escapeHtml(v.pulse)} · ${escapeHtml(v.consciousness)} · Breathing: ${escapeHtml(v.breathing)} · Bleeding: ${escapeHtml(v.bleeding)}</div>` : ''}
+    </div>
+  ` : ''}
+  ${activeAlerts.length ? `<div class="alert-banner"><span class="icon">⚠</span><span class="txt">${activeAlerts.length} active red alert(s)</span></div>` : ''}
+  <div class="pad">
+    <h1 class="page-title">${escapeHtml(h.name)}</h1>
+    <span class="badge-verified">✓ online &amp; accepting tele-calls</span>
+    <div class="section-label">Live Bed Availability</div>
+    ${Object.entries(h.beds || {}).map(([k, val]) => `
+      <div class="list-row">
+        <div class="lname">${escapeHtml(k)}</div>
+        <div class="number-stepper">
+          <button data-action="bedDec" data-k="${escapeHtml(k)}">−</button>
+          <div class="val">${Number(val) || 0}</div>
+          <button data-action="bedInc" data-k="${escapeHtml(k)}">+</button>
+        </div>
+      </div>
+    `).join('')}
+    <div class="section-label">Incoming Ambulances (Live GPS)</div>
+    ${ambulances.length ? ambulances.map(([_, loc]) => `
+      <div class="list-row"><div><div class="lname">${escapeHtml(loc.driverName)}</div><div class="lsub">${haversineKm(loc.lat, loc.lng, h.lat, h.lng).toFixed(1)} km away</div></div><span class="trust-badge verified">live</span></div>
+    `).join('') : `<p style="color:var(--muted);font-size:13px;">No ambulances en route.</p>`}
+    <div class="section-label">Verified Red Alerts</div>
+    ${activeAlerts.length ? activeAlerts.map(a => `<div class="mini-alert-card"><div class="rtitle">${escapeHtml(a.type)}</div><div class="rsub">${escapeHtml(a.loc)} · ${escapeHtml(a.time)}</div></div>`).join('') : `<p style="color:var(--muted);font-size:13px;">No active alerts.</p>`}
+  </div>`;
+};
+
+/* ---------------- POLICE ---------------- */
+views.policeLogin = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad">
+    <h1 class="page-title">Police Verification</h1>
+    <p class="subtitle">Signed in as <b>${escapeHtml(state.email)}</b>. Submit your service badge ID for admin verification.</p>
+    <div class="field"><label>Officer name</label><input id="polName" placeholder="Full name"></div>
+    <div class="field"><label>Badge / Service ID</label><input id="polId" placeholder="e.g. MH-PID-04211"></div>
+    <div class="field"><label>ID proof photo</label><div class="file-field"><input type="file" id="polFile" accept="image/*"><div class="ph">Tap to upload ID</div><div class="fname" id="polFname"></div></div></div>
+    <button class="btn btn-primary" id="submitPoliceBtn" data-action="submitPolice">Submit for Verification</button>
+  </div>
+`;
+views.policePending = () => `
+  ${topbar('', null)}
+  <div class="center-pad">
+    <h1 class="page-title">Pending Admin Approval</h1>
+    <p class="subtitle">Your police credentials are saved and queued for admin review.</p>
+    <button class="btn btn-teal" data-action="checkPoliceStatus" style="margin-bottom:10px;">Check Status</button>
+    <button class="btn btn-outline" data-go="landing">Back to Home</button>
+  </div>
+`;
+views.policeHome = () => {
+  const pending = redAlertsList().filter(a => !a.broadcast);
+  const active = redAlertsList().filter(a => a.broadcast);
+  return `
+  ${topbar('', null)}
+  <div class="map-box"><div id="mapPolice" style="height:100%; width:100%;"></div></div>
+  <div class="pad" style="padding-top:0">
+    <h1 class="page-title">${escapeHtml(state.polName || state.email)}</h1>
+    <span class="trust-badge verified">✓ credential-verified</span>
+    <div class="section-label">Pending Red Alerts</div>
+    ${pending.map(a => `
+      <div class="mini-alert-card">
+        <div class="rtitle">${escapeHtml(a.type)}</div>
+        <div class="rsub">${escapeHtml(a.loc)} · ${escapeHtml(a.time)} · ${escapeHtml(a.reporter)}</div>
+        <div class="rbtns">
+          <button class="btn btn-red" data-action="broadcastAlert" data-id="${escapeHtml(a.id)}">Verify &amp; Broadcast</button>
+          <button class="btn btn-outline" data-action="dismissAlert" data-id="${escapeHtml(a.id)}">Dismiss</button>
+        </div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">No pending alerts.</p>`}
+    <div class="section-label">Active Broadcasted Alerts</div>
+    ${active.map(a => `
+      <div class="mini-alert-card" style="background:var(--teal-dim);border-color:#1d4433;">
+        <div class="rtitle" style="color:var(--teal);">${escapeHtml(a.type)} ✓</div>
+        <div class="rsub">${escapeHtml(a.loc)} · ${escapeHtml(a.time)}</div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">None active.</p>`}
+    <button class="btn btn-red" data-go="reportAlert" style="margin-top:16px;">Report Red Alert</button>
+  </div>
+`;};
+
+/* ---------------- CALL, VITALS & ALERTS ---------------- */
+views.driverVitalsForm = () => `
+  ${topbar('Back', state.prevView || 'driverHospitals')}
+  <div class="pad">
+    <h1 class="page-title">Quick Patient Vitals</h1>
+    <p class="subtitle">Sent to the hospital doctor before pickup. ${state.pendingCallMode === 'fallback' ? 'Skips offline hospitals &amp; auto-escalates H1 → H2 → H3.' : ''}</p>
+    <div class="field"><label>Blood pressure</label><input id="vBp" placeholder="e.g. 110/70"></div>
+    <div class="field"><label>Pulse (bpm)</label><input id="vPulse" placeholder="e.g. 92"></div>
+    <div class="field"><label>Consciousness</label><select id="vConscious"><option>Alert &amp; responsive</option><option>Drowsy</option><option>Unresponsive</option></select></div>
+    <div class="field"><label>Breathing</label><select id="vBreathing"><option>Normal</option><option>Labored</option><option>Not breathing</option></select></div>
+    <div class="field"><label>Bleeding</label><select id="vBleeding"><option>None</option><option>Minor</option><option>Severe</option></select></div>
+    <div class="checkbox-row"><input type="checkbox" id="vRecordConsent"><label>Record audio locally (notifies receiving doctor)</label></div>
+    <button class="btn btn-red" id="connectDocBtn" data-action="confirmVitalsAndCall" style="margin-top:20px;">Connect Doctor Now</button>
+  </div>
+`;
+views.callScreen = () => `
+  ${topbar('', null)}
+  <div class="pad">
+    <div class="call-video-wrap"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" class="local-video" autoplay playsinline muted></video></div>
+    <div class="call-status">Ringing ${escapeHtml(state.currentCallTargetName || 'Hospital')}... (Attempt ${state.callAttemptIndex} of ${state.callTotalAttempts})</div>
+    ${state.callFallbackQueue.length ? `<button class="btn btn-outline" data-action="skipCallHospital" style="margin:10px 0;">Skip to Next Hospital (${state.callFallbackQueue.length} left)</button>` : ''}
+    <div class="call-controls">
+      <button class="call-btn mute" id="muteBtn" data-action="toggleMute">🎤</button>
+      <button class="call-btn end" data-action="endCall">📞</button>
+    </div>
+  </div>
+`;
+views.callEnded = () => `
+  ${topbar('', null)}
+  <div class="center-pad">
+    <h1 class="page-title">Call Ended</h1>
+    ${state.lastCallMessage ? `<p class="subtitle">${escapeHtml(state.lastCallMessage)}</p>` : ''}
+    ${state.lastRecordingUrl ? `<a href="${escapeHtml(state.lastRecordingUrl)}" download="${escapeHtml(state.lastRecordingName)}" class="btn btn-teal" style="text-decoration:none;margin-bottom:10px;">⬇ Download Recording</a>` : `<p class="subtitle">Tele-consultation closed.</p>`}
+    <button class="btn btn-outline" data-go="${state.role === 'Hospital' ? 'hospitalDashboard' : 'driverHome'}">Back Home</button>
+  </div>
+`;
+views.reportAlert = () => `
+  ${topbar('Back', state.role === 'Driver' ? 'driverHome' : (state.role === 'Police' ? 'policeHome' : 'patientHome'))}
+  <div class="pad">
+    <h1 class="page-title">Report Red Alert</h1>
+    <p class="subtitle">Major incidents only. Tags nearest police station &amp; hospital via GPS.</p>
+    <div class="field"><label>Incident type</label><select id="alertType"><option>Road accident — mass casualty</option><option>Fire</option><option>Building collapse</option><option>Train accident</option><option>Other major incident</option></select></div>
+    <div class="field"><label>Location</label><input id="alertLoc" placeholder="e.g. NH-48, near Andheri flyover"></div>
+    <div class="field"><label>Details</label><input id="alertDesc" placeholder="Brief summary"></div>
+    <button class="btn btn-red" id="submitAlertBtn" data-action="submitAlert">Broadcast Red Alert</button>
+  </div>
+`;
+views.alertSent = () => `
+  ${topbar('', null)}
+  <div class="center-pad">
+    <h1 class="page-title">Red Alert Sent</h1>
+    <p class="subtitle">Nearest police station and hospital have been notified.</p>
+    <button class="btn btn-outline" data-go="${state.role === 'Driver' ? 'driverHome' : (state.role === 'Police' ? 'policeHome' : 'patientHome')}">Back Home</button>
+  </div>
+`;
+
+/* ---------------- ADMIN ---------------- */
+views.adminLogin = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad">
+    <h1 class="page-title">Admin Sign-In</h1>
+    <p class="subtitle">Verified server-side via Cloudflare Worker.</p>
+    <div class="field"><label>Admin email</label><input id="adminUser" type="email" value="${escapeHtml(SUPPORT_EMAIL)}"></div>
+    <div class="field"><label>Password</label><input id="adminPass" type="password"></div>
+    <div id="adminLoginMsg"></div>
+    <button class="btn btn-primary" data-action="adminLoginSubmit">Sign In</button>
+  </div>
+`;
+views.admin = () => `
+  ${topbar('', null)}
+  <div class="pad">
+    <h1 class="page-title">Admin Control Panel</h1>
+    <p class="subtitle">Manage hospitals, drivers, police, and red alerts.</p>
+    <div class="section-label">Pending Hospitals</div>
+    ${Object.entries(hospitalsCache).filter(([_, h]) => h.status === 'pending').map(([id, h]) => `
+      <div class="list-row">
+        <div style="display:flex;gap:10px;align-items:center;">
+          ${h.documentPhoto ? `<img class="thumb-doc" src="data:image/jpeg;base64,${escapeHtml(h.documentPhoto)}" onclick="window.open(this.src)">` : ''}
+          <div><div class="lname">${escapeHtml(h.name)}</div><div class="lsub">${escapeHtml(h.email)}</div></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-teal" style="width:auto;padding:8px 10px;font-size:12px;" data-action="approveHospital" data-id="${escapeHtml(id)}">Approve</button>
+          <button class="btn btn-red" style="width:auto;padding:8px 10px;font-size:12px;" data-action="rejectHospital" data-id="${escapeHtml(id)}">Reject</button>
+        </div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">None pending.</p>`}
+    <div class="section-label">Driver Requests</div>
+    ${Object.entries(driversCache).map(([id, r]) => `
+      <div class="list-row">
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${r.dlPhoto ? `<img class="thumb-doc" src="data:image/jpeg;base64,${escapeHtml(r.dlPhoto)}" onclick="window.open(this.src)">` : ''}
+          ${r.rcPhoto ? `<img class="thumb-doc" src="data:image/jpeg;base64,${escapeHtml(r.rcPhoto)}" onclick="window.open(this.src)">` : ''}
+          <div><div class="lname">${escapeHtml(r.name)}</div><div class="lsub">${escapeHtml(r.email || '')} · ${escapeHtml(r.status)}</div></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${r.status === 'pending' ? `<button class="btn btn-teal" style="width:auto;padding:6px 10px;font-size:11px;" data-action="approveDriver" data-id="${escapeHtml(id)}">Approve</button>` : ''}
+          <button class="btn btn-red" style="width:auto;padding:6px 10px;font-size:11px;" data-action="banDriver" data-id="${escapeHtml(id)}">${r.status === 'banned' ? 'Unban' : 'Ban'}</button>
+        </div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">None yet.</p>`}
+    <div class="section-label">Police Requests</div>
+    ${Object.entries(policeCache).filter(([_, r]) => r.status === 'pending').map(([id, r]) => `
+      <div class="list-row">
+        <div style="display:flex;gap:10px;align-items:center;">
+          ${r.idPhoto ? `<img class="thumb-doc" src="data:image/jpeg;base64,${escapeHtml(r.idPhoto)}" onclick="window.open(this.src)">` : ''}
+          <div><div class="lname">${escapeHtml(r.name)}</div><div class="lsub">${escapeHtml(r.badge)} · ${escapeHtml(r.email || '')}</div></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-teal" style="width:auto;padding:8px 10px;font-size:12px;" data-action="approvePolice" data-id="${escapeHtml(id)}">Approve</button>
+          <button class="btn btn-red" style="width:auto;padding:8px 10px;font-size:12px;" data-action="rejectPolice" data-id="${escapeHtml(id)}">Reject</button>
+        </div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">None pending.</p>`}
+    <div class="section-label">Red Alerts</div>
+    ${redAlertsList().map(a => `
+      <div class="mini-alert-card">
+        <div class="rtitle">${escapeHtml(a.type)} ${a.broadcast ? '✓' : '(pending)'}</div>
+        <div class="rsub">${escapeHtml(a.loc)} · ${escapeHtml(a.time)}</div>
+        <div class="rbtns">
+          ${!a.broadcast ? `<button class="btn btn-red" data-action="broadcastAlert" data-id="${escapeHtml(a.id)}">Broadcast</button>` : ''}
+          <button class="btn btn-outline" data-action="dismissAlert" data-id="${escapeHtml(a.id)}">Dismiss</button>
+        </div>
+      </div>
+    `).join('') || `<p style="color:var(--muted);font-size:13px;">None yet.</p>`}
+  </div>
+`;
+
+views.medicalDisclaimer = () => `
+  ${topbar('Back', 'landing')}
+  <div class="pad legal-text">
+    <h1 class="page-title">Medical &amp; 108 Disclaimer</h1>
+    <p class="subtitle">Important Safety Notice · © 2026 Daksh Dahore</p>
+    <h3>1. Call 108 / 112 / 100 First</h3>
+    <p>In any life-threatening emergency in India, always call <b>108</b> (ambulance), <b>112</b> (unified emergency), or <b>100</b> (police) first. RAKSHA is a coordination and routing layer, not a certified medical device (CDSCO/SaMD).</p>
+    <h3>2. Pre-Hospital Guidance Only</h3>
+    <p>Tele-consultation via RAKSHA provides pre-hospital stabilization guidance only and does not replace in-person clinical diagnosis or final treatment decisions by the receiving physician.</p>
+    <h3>3. Ecosystem Alignment</h3>
+    <p>Proposed alignment with national digital-health standards (such as ABDM) is a future roadmap goal and not a claim of current government integration.</p>
+  </div>
+`;
+
+/* ============================================================
+   COOKIE BANNER
+   ============================================================ */
+function renderCookieBanner() {
+  const root = document.getElementById('cookieRoot');
+  if (!root) return;
+  if (localStorage.getItem('raksha_cookie_consent')) { root.innerHTML = ''; return; }
+  root.innerHTML = `
+    <div class="cookie-bar">
+      <p>RAKSHA uses essential cookies and local storage strictly for secure authentication, role state, and offline PWA caching. <a href="privacy.html" style="color:var(--teal);text-decoration:underline;">Privacy Policy</a></p>
+      <div class="cbtns">
+        <button class="btn btn-outline" id="cookieEssentialBtn">Essential Only</button>
+        <button class="btn btn-teal" id="cookieAcceptBtn">Accept All</button>
+      </div>
+    </div>`;
+  document.getElementById('cookieEssentialBtn').onclick = () => { localStorage.setItem('raksha_cookie_consent', 'essential'); renderCookieBanner(); };
+  document.getElementById('cookieAcceptBtn').onclick = () => { localStorage.setItem('raksha_cookie_consent', 'all'); renderCookieBanner(); };
+}
+
+/* ============================================================
+   EVENTS & ACTIONS
+   ============================================================ */
+function setBtnLoading(id, loading, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.disabled = loading;
+  if (text) el.textContent = text;
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-go]').forEach(el => { el.onclick = () => go(el.getAttribute('data-go')); });
+  document.querySelectorAll('[data-action]').forEach(el => { el.onclick = () => actions[el.getAttribute('data-action')]?.(el); });
+  document.querySelectorAll('[data-action-change]').forEach(el => { el.onchange = () => actions[el.getAttribute('data-action-change')]?.(el); });
+  const otpEls = document.querySelectorAll('.otpDigit');
+  otpEls.forEach((el, i) => {
+    el.oninput = () => { if (el.value && otpEls[i + 1]) otpEls[i + 1].focus(); };
+    el.onkeydown = (e) => { if (e.key === 'Backspace' && !el.value && otpEls[i - 1]) otpEls[i - 1].focus(); };
+    el.onpaste = (e) => {
+      const txt = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (txt.length) {
+        e.preventDefault();
+        txt.split('').forEach((ch, idx) => { if (otpEls[idx]) otpEls[idx].value = ch; });
+        otpEls[Math.min(txt.length, 5)].focus();
+      }
+    };
+  });
+  const bindFile = (id, outId) => { const f = document.getElementById(id); if (f) f.onchange = () => { document.getElementById(outId).textContent = f.files[0]?.name || ''; }; };
+  bindFile('dlFile', 'dlName'); bindFile('rcFile', 'rcName'); bindFile('polFile', 'polFname'); bindFile('hospDocFile', 'hospDocName');
+}
+
+const actions = {
+  resetCookies() { localStorage.removeItem('raksha_cookie_consent'); renderCookieBanner(); },
+  startRoleAuth(el) {
+    state.authError = '';
+    state.authTargetRole = el.getAttribute('data-target') || 'Citizen';
+    go('emailAuth');
+  },
+  async sendEmailOtp() {
+    const inp = document.getElementById('authEmailInput');
+    const email = (inp ? inp.value : state.email).trim().toLowerCase();
+    if (!email || !email.includes('@')) { alert('Enter a valid email address.'); return; }
+    state.email = email; state.otpResentMsg = '';
+    setBtnLoading('sendOtpBtn', true, 'Sending code...');
+    try {
+      const res = await apiFetch('/api/auth/otp/send', { method: 'POST', body: JSON.stringify({ email, role: state.authTargetRole }) });
+      state.otpChallengeToken = res.challengeToken;
+      go('emailOtp');
+    } catch (e) {
+      setBtnLoading('sendOtpBtn', false, 'Send Email Verification Code');
+      const msgEl = document.getElementById('authMsg');
+      if (msgEl) msgEl.innerHTML = `<div class="status-msg err">${escapeHtml(e.message)}</div>`;
+      else alert(e.message);
+    }
+  },
+  async resendEmailOtp() {
+    try {
+      const res = await apiFetch('/api/auth/otp/send', { method: 'POST', body: JSON.stringify({ email: state.email, role: state.authTargetRole }) });
+      state.otpChallengeToken = res.challengeToken;
+      const msgEl = document.getElementById('otpMsg');
+      if (msgEl) msgEl.innerHTML = `<div class="status-msg ok">New verification code sent.</div>`;
+    } catch (e) {
+      const msgEl = document.getElementById('otpMsg');
+      if (msgEl) msgEl.innerHTML = `<div class="status-msg err">${escapeHtml(e.message)}</div>`;
+    }
+  },
+  async verifyEmailOtp() {
+    const digits = [...document.querySelectorAll('.otpDigit')].map(i => i.value).join('');
+    const msgEl = document.getElementById('otpMsg');
+    if (digits.length < 6) { msgEl.innerHTML = `<div class="status-msg err">Enter all 6 digits.</div>`; return; }
+    setBtnLoading('verifyOtpBtn', true, 'Verifying...');
+    try {
+      const res = await apiFetch('/api/auth/otp/verify', {
+        method: 'POST',
+        body: JSON.stringify({ email: state.email, otp: digits, challengeToken: state.otpChallengeToken })
+      });
+      completeAuthenticatedLogin(res.token, res.user);
+    } catch (e) {
+      setBtnLoading('verifyOtpBtn', false, 'Verify & Continue');
+      msgEl.innerHTML = `<div class="status-msg err">${escapeHtml(e.message)}</div>`;
+    }
+  },
+  async loginWithGoogle() {
+    setBtnLoading('googleBtn', true, 'Redirecting to Google...');
+    try {
+      const redirect = window.location.origin + window.location.pathname;
+      const res = await apiFetch(`/api/auth/google/url?role=${encodeURIComponent(state.authTargetRole)}&redirect=${encodeURIComponent(redirect)}`);
+      window.location.href = res.url;
+    } catch (e) {
+      setBtnLoading('googleBtn', false, 'Continue with Google');
+      const msgEl = document.getElementById('authMsg');
+      if (msgEl) msgEl.innerHTML = `<div class="status-msg err">${escapeHtml(e.message)}</div>`;
+    }
+  },
+  async logout() {
+    if (state.role === 'Hospital' && state.hospitalId && fbdb) {
+      fbdb.ref('presence/' + state.hospitalId).set(false);
+      fbdb.ref('calls').orderByChild('to').equalTo(state.hospitalId).off();
+      fbdb.ref('driverLocations').orderByChild('hospitalId').equalTo(state.hospitalId).off();
+    }
+    stopSharingLocation();
+    localStorage.removeItem('raksha_token');
+    localStorage.removeItem('raksha_hospital_id');
+    localStorage.removeItem('raksha_hospital_name');
+    state.sessionToken = ''; state.role = null; state.email = ''; state.lockedHospital = null; state.hospitalId = null;
+    state._callListenerAttached = false; state._presenceSet = false; state._locListenerAttached = false;
+    apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    go('landing');
+  },
+  setCondition(el) {
+    state.condition = el.value;
+    refreshSmartRanking();
+  },
+  async openSmartHospitals(el) {
+    const target = el.getAttribute('data-target');
+    const btnId = el.id;
+    if (btnId) setBtnLoading(btnId, true, 'Locating & Ranking...');
+    await refreshSmartRanking();
+    go(target);
+  },
+  lockHospital(el) {
+    const id = el.getAttribute('data-id');
+    const h = hospitalsCache[id];
+    if (!h) { alert('Hospital data unavailable.'); return; }
+    state.lockedHospital = id;
+    startSharingLocation(id);
+    checkLiveReroute();
+    alert(`Locked route to ${h.name}. Live GPS sharing active.`);
+    render();
+  },
+  unlockHospital() {
+    state.lockedHospital = null;
+    state.rerouteAlert = null;
+    stopSharingLocation();
+    render();
+  },
+  acceptReroute(el) {
+    const newId = el.getAttribute('data-id');
+    state.lockedHospital = newId;
+    state.rerouteAlert = null;
+    startSharingLocation(newId);
+    render();
+  },
+  openVitalsForm(el) {
+    state.pendingCallHospitalId = el.getAttribute('data-id') || null;
+    state.pendingCallMode = el.getAttribute('data-mode');
+    state.prevView = el.getAttribute('data-from') || 'driverHospitals';
+    go('driverVitalsForm');
+  },
+  async confirmVitalsAndCall() {
+    setBtnLoading('connectDocBtn', true, 'Connecting...');
+    const vitals = {
+      bp: document.getElementById('vBp').value.trim() || 'unknown',
+      pulse: document.getElementById('vPulse').value.trim() || 'unknown',
+      consciousness: document.getElementById('vConscious').value,
+      breathing: document.getElementById('vBreathing').value,
+      bleeding: document.getElementById('vBleeding').value,
+    };
+    recordingEnabled = document.getElementById('vRecordConsent').checked;
+    if (state.pendingCallMode === 'fallback') {
+      await refreshSmartRanking();
+      const suitable = state.rankedHospitals.filter(h => h.suitable).map(h => h.id);
+      const onlineFirst = [
+        ...suitable.filter(id => presenceCache[id]),
+        ...suitable.filter(id => !presenceCache[id])
+      ].slice(0, 3);
+      if (!onlineFirst.length) {
+        setBtnLoading('connectDocBtn', false, 'Connect Doctor Now');
+        alert('No suitable hospitals available right now.');
+        go('driverHospitals');
+        return;
+      }
+      const first = onlineFirst.shift();
+      await startCall(first, vitals, onlineFirst, true);
+    } else {
+      await startCall(state.pendingCallHospitalId, vitals, [], true);
+    }
+  },
+  skipCallHospital() {
+    if (currentCallId && fbdb) fbdb.ref(`calls/${currentCallId}/status`).set('missed');
+  },
+  acceptCall() { acceptIncomingCall(); },
+  declineCall() { declineIncomingCall(); },
+  endCall() { endCurrentCall(); },
+  toggleMute() {
+    if (!localStream) return;
+    const t = localStream.getAudioTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled;
+    document.getElementById('muteBtn')?.classList.toggle('active', !t.enabled);
+  },
+  async submitDriver() {
+    const name = document.getElementById('drvName').value.trim();
+    const dl = document.getElementById('dlFile').files[0];
+    const rc = document.getElementById('rcFile').files[0];
+    if (!name || !dl || !rc || !fbdb) { alert('Fill in your name and upload both DL and RC.'); return; }
+    setBtnLoading('submitDriverBtn', true, 'Uploading...');
+    try {
+      const dlPhoto = await fileToCompressedBase64(dl);
+      const rcPhoto = await fileToCompressedBase64(rc);
+      const key = fbdb.ref('driverRequests').push().key;
+      await fbdb.ref('driverRequests/' + key).set({ name, email: state.email, status: 'pending', dlPhoto, rcPhoto, createdAt: Date.now() });
+      localStorage.setItem('raksha_driver_id', key);
+      state.driverId = key; state.drvName = name; state.role = 'Driver';
+      go('driverPending');
+    } catch {
+      setBtnLoading('submitDriverBtn', false, 'Submit for Review');
+      alert('Failed to process document images. Try smaller JPEG/PNG files.');
+    }
+  },
+  checkDriverStatus() {
+    const r = driversCache[state.driverId];
+    if (r && r.status === 'approved') { state.role = 'Driver'; state.drvName = r.name; go('driverHome'); }
+    else if (r && r.status === 'banned') alert('Driver account suspended.');
+    else alert('Still pending admin review.');
+  },
+  async submitPolice() {
+    const name = document.getElementById('polName').value.trim();
+    const badge = document.getElementById('polId').value.trim();
+    const f = document.getElementById('polFile').files[0];
+    if (!name || !badge || !f || !fbdb) { alert('Fill in all fields and upload ID.'); return; }
+    setBtnLoading('submitPoliceBtn', true, 'Uploading...');
+    try {
+      const idPhoto = await fileToCompressedBase64(f);
+      const key = fbdb.ref('policeRequests').push().key;
+      await fbdb.ref('policeRequests/' + key).set({ name, badge, email: state.email, status: 'pending', idPhoto, createdAt: Date.now() });
+      localStorage.setItem('raksha_police_id', key);
+      state.policeId = key; state.polName = name; state.role = 'Police';
+      go('policePending');
+    } catch {
+      setBtnLoading('submitPoliceBtn', false, 'Submit for Verification');
+      alert('Failed to process ID image.');
+    }
+  },
+  checkPoliceStatus() {
+    const r = policeCache[state.policeId];
+    if (r && r.status === 'approved') { state.role = 'Police'; state.polName = r.name; go('policeHome'); }
+    else alert('Still pending admin review.');
+  },
+  async hospitalLoginSubmit() {
+    const email = document.getElementById('hospLoginEmail').value.trim().toLowerCase();
+    const pass = document.getElementById('hospLoginPass').value;
+    const entry = Object.entries(hospitalsCache).find(([_, h]) => (h.email || '').toLowerCase() === email);
+    if (!entry) { document.getElementById('hospLoginMsg').innerHTML = `<div class="status-msg err">Hospital not found.</div>`; return; }
+    const [id, h] = entry;
+    if (h.password !== await sha256(pass)) { document.getElementById('hospLoginMsg').innerHTML = `<div class="status-msg err">Incorrect password.</div>`; return; }
+    if (h.status !== 'approved') { document.getElementById('hospLoginMsg').innerHTML = `<div class="status-msg pending">Pending admin approval.</div>`; return; }
+    state.role = 'Hospital'; state.hospitalId = id; state.hospName = h.name;
+    localStorage.setItem('raksha_hospital_id', id);
+    localStorage.setItem('raksha_hospital_name', h.name);
+    state._callListenerAttached = false; state._presenceSet = false; state._locListenerAttached = false;
+    go('hospitalDashboard');
+  },
+  async startHospitalVerify() {
+    const name = document.getElementById('hospName').value.trim();
+    const email = document.getElementById('hospEmail').value.trim().toLowerCase();
+    const desk = document.getElementById('hospDesk').value.trim() || 'Emergency Desk';
+    const phone = document.getElementById('hospPhone').value.trim();
+    const pass = document.getElementById('hospPass').value;
+    const docFile = document.getElementById('hospDocFile').files[0];
+    if (!name || !email || !phone || pass.length < 6 || !docFile || !fbdb) { alert('Complete all fields (min 6-char password) and upload certificate.'); return; }
+    const dup = Object.values(hospitalsCache).some(h => (h.email || '').toLowerCase() === email);
+    if (dup) { alert('A hospital with this email is already registered.'); return; }
+    setBtnLoading('submitHospBtn', true, 'Capturing GPS & Submitting...');
+    try {
+      const loc = await resolveUserLocation();
+      const photoBase64 = await fileToCompressedBase64(docFile);
+      const key = fbdb.ref('hospitals').push().key;
+      await fbdb.ref('hospitals/' + key).set({
+        name, email, desk, phone, password: await sha256(pass),
+        lat: loc.lat, lng: loc.lng,
+        beds: { ICU: 0, Ventilator: 0, Cardiac: 0, OT: 0 }, status: 'pending', documentPhoto: photoBase64
+      });
+      apiFetch('/api/notify/hospital-registration', { method: 'POST', body: JSON.stringify({ hospName: name, hospEmail: email }) }).catch(() => {});
+      state.hospitalId = key; state.hospName = name;
+      go('hospitalPendingApproval');
+    } catch {
+      setBtnLoading('submitHospBtn', false, 'Submit for Approval');
+      alert('Failed to process registration certificate image.');
+    }
+  },
+  checkHospitalStatus() {
+    const h = hospitalsCache[state.hospitalId];
+    if (h && h.status === 'approved') {
+      state.role = 'Hospital';
+      localStorage.setItem('raksha_hospital_id', state.hospitalId);
+      localStorage.setItem('raksha_hospital_name', h.name);
+      go('hospitalDashboard');
+    } else alert('Still pending admin approval.');
+  },
+  bedInc(el) { const k = el.getAttribute('data-k'); const h = hospitalsCache[state.hospitalId]; if (h && fbdb) fbdb.ref(`hospitals/${state.hospitalId}/beds/${k}`).set(((h.beds || {})[k] || 0) + 1); },
+  bedDec(el) { const k = el.getAttribute('data-k'); const h = hospitalsCache[state.hospitalId]; if (h && fbdb) fbdb.ref(`hospitals/${state.hospitalId}/beds/${k}`).set(Math.max(0, ((h.beds || {})[k] || 0) - 1)); },
+  async submitAlert() {
+    const type = document.getElementById('alertType').value;
+    const locTxt = document.getElementById('alertLoc').value.trim();
+    const desc = document.getElementById('alertDesc').value.trim();
+    if (!locTxt || !fbdb) { alert('Enter a location.'); return; }
+    setBtnLoading('submitAlertBtn', true, 'Getting GPS & Sending...');
+    try {
+      const loc = await resolveUserLocation();
+      const key = fbdb.ref('redAlerts').push().key;
+      await fbdb.ref('redAlerts/' + key).set({
+        type, loc: locTxt, desc, reporter: state.email || state.role || 'Citizen', time: nowTime(), createdAt: Date.now(),
+        broadcast: state.role === 'Police', lat: loc.lat, lng: loc.lng,
+        nearestStation: nearestPoliceStation(loc.lat, loc.lng), nearestHospital: nearestHospitalTo(loc.lat, loc.lng)
+      });
+      go('alertSent');
+    } catch {
+      setBtnLoading('submitAlertBtn', false, 'Broadcast Red Alert');
+      alert('Failed to send red alert. Check your connection.');
+    }
+  },
+  async adminLoginSubmit() {
+    const email = document.getElementById('adminUser').value.trim();
+    const password = document.getElementById('adminPass').value;
+    try {
+      const res = await apiFetch('/api/auth/admin/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      state.sessionToken = res.token;
+      localStorage.setItem('raksha_token', res.token);
+      state.role = 'Admin'; state.email = email;
+      go('admin');
+    } catch (e) {
+      document.getElementById('adminLoginMsg').innerHTML = `<div class="status-msg err">${escapeHtml(e.message)}</div>`;
+    }
+  },
+  broadcastAlert(el) { if (fbdb) fbdb.ref(`redAlerts/${el.getAttribute('data-id')}/broadcast`).set(true); },
+  dismissAlert(el) { if (fbdb) fbdb.ref(`redAlerts/${el.getAttribute('data-id')}`).remove(); },
+  approveHospital(el) { if (fbdb) fbdb.ref(`hospitals/${el.getAttribute('data-id')}/status`).set('approved'); },
+  rejectHospital(el) { if (fbdb) fbdb.ref(`hospitals/${el.getAttribute('data-id')}/status`).set('rejected'); },
+  approveDriver(el) { if (fbdb) fbdb.ref(`driverRequests/${el.getAttribute('data-id')}/status`).set('approved'); },
+  banDriver(el) {
+    const id = el.getAttribute('data-id');
+    const cur = driversCache[id]?.status;
+    if (fbdb) fbdb.ref(`driverRequests/${id}/status`).set(cur === 'banned' ? 'approved' : 'banned');
+  },
+  approvePolice(el) { if (fbdb) fbdb.ref(`policeRequests/${el.getAttribute('data-id')}/status`).set('approved'); },
+  rejectPolice(el) { if (fbdb) fbdb.ref(`policeRequests/${el.getAttribute('data-id')}/status`).set('rejected'); },
+};
+
+function completeAuthenticatedLogin(token, user) {
+  if (token) {
+    state.sessionToken = token;
+    localStorage.setItem('raksha_token', token);
+  }
+  state.email = user.email;
+  state.userName = user.name || '';
+  const target = user.role || state.authTargetRole || 'Citizen';
+
+  if (target === 'Driver') {
+    if (fbdb && !cachesLoaded.drivers) {
+      pendingAuthUser = user;
+      state.role = 'Driver';
+      render();
+      return;
+    }
+    const existing = Object.entries(driversCache).find(([_, d]) => (d.email || '').toLowerCase() === state.email.toLowerCase());
+    if (existing) {
+      state.driverId = existing[0]; localStorage.setItem('raksha_driver_id', existing[0]);
+      state.drvName = existing[1].name;
+      if (existing[1].status === 'banned') {
+        state.authError = 'This driver account has been suspended by an administrator.';
+        state.role = null; go('landing'); return;
+      }
+      if (existing[1].status === 'approved') { state.role = 'Driver'; go('driverHome'); return; }
+      if (existing[1].status === 'pending') { state.role = 'Driver'; go('driverPending'); return; }
+    }
+    state.role = 'Driver'; go('driverRegister');
+  } else if (target === 'Police') {
+    if (fbdb && !cachesLoaded.police) {
+      pendingAuthUser = user;
+      state.role = 'Police';
+      render();
+      return;
+    }
+    const existing = Object.entries(policeCache).find(([_, p]) => (p.email || '').toLowerCase() === state.email.toLowerCase());
+    if (existing) {
+      state.policeId = existing[0]; localStorage.setItem('raksha_police_id', existing[0]);
+      state.polName = existing[1].name;
+      if (existing[1].status === 'approved') { state.role = 'Police'; go('policeHome'); return; }
+      if (existing[1].status === 'pending') { state.role = 'Police'; go('policePending'); return; }
+    }
+    state.role = 'Police'; go('policeLogin');
+  } else {
+    state.role = 'Citizen';
+    go('patientHome');
+  }
+}
+
+(async function boot() {
+  seedHospitalsIfEmpty();
+  listenAll();
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const oauthErr = hash.get('auth_error');
+  if (oauthErr) {
+    history.replaceState(null, '', window.location.pathname);
+    state.authError = `Google Sign-In failed (${oauthErr}). Please try again or use Email OTP.`;
+  }
+  const oauthToken = hash.get('auth_token');
+  if (oauthToken) {
+    history.replaceState(null, '', window.location.pathname);
+    state.sessionToken = oauthToken;
+    localStorage.setItem('raksha_token', oauthToken);
+    localStorage.removeItem('raksha_hospital_id');
+    localStorage.removeItem('raksha_hospital_name');
+    state.hospitalId = null;
+    state.hospName = '';
+  }
+  if (!oauthToken && state.hospitalId) {
+    state.role = 'Hospital';
+    go('hospitalDashboard');
+    return;
+  }
+  if (state.sessionToken) {
+    try {
+      const sess = await apiFetch('/api/auth/session');
+      if (sess.authenticated && sess.user) {
+        if (sess.user.role === 'Admin') { state.role = 'Admin'; state.email = sess.user.email; go('admin'); return; }
+        completeAuthenticatedLogin(state.sessionToken, sess.user);
+        return;
+      }
+    } catch {}
+  }
+  render();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
