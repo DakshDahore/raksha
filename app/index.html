@@ -864,11 +864,9 @@ views.emailAuth = () => `
   ${topbar('Back', 'landing')}
   <div class="pad">
     <h1 class="page-title">${escapeHtml(state.authTargetRole)} Sign-In</h1>
-    <p class="subtitle">Sign in with email or Google. By continuing, you confirm you are 18+ and accept our <a href="terms.html" style="color:var(--teal);">Terms</a> and <a href="privacy.html" style="color:var(--teal);">Privacy Policy</a>.</p>
+    <p class="subtitle">Sign in with your email. By continuing, you confirm you are 18+ and accept our <a href="terms.html" style="color:var(--teal);">Terms</a> and <a href="privacy.html" style="color:var(--teal);">Privacy Policy</a>.</p>
     <div class="field"><label>Email address</label><input id="authEmailInput" type="email" placeholder="you@example.com" value="${escapeHtml(state.email)}"></div>
     <button class="btn btn-primary" id="sendOtpBtn" data-action="sendEmailOtp">Send Email Verification Code</button>
-    <div class="divider">OR</div>
-    <button class="btn btn-google" id="googleBtn" data-action="loginWithGoogle">Continue with Google</button>
     <div id="authMsg" style="margin-top:12px;"></div>
   </div>
 `;
